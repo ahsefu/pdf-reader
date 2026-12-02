@@ -973,6 +973,67 @@
             });
             return idbPromise;
         }
+
+        async function idbGet(storeName, key) {
+            try {
+                const idb = await openVaultIdb();
+                return await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(storeName, 'readonly');
+                    const req = tx.objectStore(storeName).get(key);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.warn(`idbGet(${storeName}, ${key}) error:`, err);
+                return null;
+            }
+        }
+
+        async function idbGetAll(storeName) {
+            try {
+                const idb = await openVaultIdb();
+                return await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(storeName, 'readonly');
+                    const req = tx.objectStore(storeName).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.warn(`idbGetAll(${storeName}) error:`, err);
+                return [];
+            }
+        }
+
+        async function idbPut(storeName, item) {
+            try {
+                const idb = await openVaultIdb();
+                return await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(storeName, 'readwrite');
+                    const req = tx.objectStore(storeName).put(item);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.warn(`idbPut(${storeName}) error:`, err);
+                return false;
+            }
+        }
+
+        async function idbDelete(storeName, key) {
+            try {
+                const idb = await openVaultIdb();
+                return await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(storeName, 'readwrite');
+                    const req = tx.objectStore(storeName).delete(key);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.warn(`idbDelete(${storeName}, ${key}) error:`, err);
+                return false;
+            }
+        }
+
         // ==================== GOOGLE SHEETS DATABASE CONFIGURATION ====================
         const GOOGLE_SHEET_ID = '1Jpj-0t4Ud9U4DKdxdqtmFwAESqzS_cklC-pOU-JWbDk';
         const GOOGLE_SHEET_GVIZ_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json`;
@@ -1642,64 +1703,58 @@ function doPost(e) {
             unlockBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membuka...</span>';
             unlockBtn.disabled = true;
 
-            cryptoKey = await deriveVaultKey(val);
-            await loadDbSettings();
-            await initDatabase();
-            await subscribeToDatabase();
-            syncFromGoogleSheet(false);
+            try {
+                cryptoKey = await deriveVaultKey(val);
+                await loadDbSettings();
+                await initDatabase();
+                await subscribeToDatabase();
+                syncFromGoogleSheet(false);
 
-            document.getElementById('lock-screen').classList.add('hidden');
-            document.getElementById('main-app').classList.remove('hidden');
-            pwdInput.value = '';
-            unlockBtn.innerHTML = '<span>Buka Pustaka</span> <i class="fa-solid fa-arrow-right"></i>';
-            unlockBtn.disabled = false;
+                document.getElementById('lock-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                pwdInput.value = '';
 
-            renderAll();
-            showToast("Selamat datang di LuminaLib!", "success");
+                renderAll();
+                showToast("Selamat datang di LuminaLib!", "success");
+            } catch (err) {
+                console.error("Unlock error:", err);
+                showToast("Terjadi kendala saat memuat penyimpanan. Silakan coba lagi.", "error");
+            } finally {
+                unlockBtn.innerHTML = '<span>Buka Pustaka</span> <i class="fa-solid fa-arrow-right"></i>';
+                unlockBtn.disabled = false;
+            }
+        });
+
+        // ==================== NAVIGATION, THEME, LOCK & SEARCH ====================
+        const themes = ['', 'theme-emerald', 'theme-sunset'];
+        const themeLabels = ['Aurora Indigo', 'Zamrud Gelap', 'Senja Lembayung'];
+        let currentThemeIndex = 0;
+
+        document.getElementById('theme-cycle-btn').addEventListener('click', () => {
+            if (themes[currentThemeIndex]) {
+                document.body.classList.remove(themes[currentThemeIndex]);
+            }
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            if (themes[currentThemeIndex]) {
+                document.body.classList.add(themes[currentThemeIndex]);
+            }
+            showToast(`Tema diubah ke: ${themeLabels[currentThemeIndex]}`, "info");
         });
 
         document.getElementById('lock-app-btn').addEventListener('click', () => {
-            if (unsubscribeNodes) unsubscribeNodes();
-            if (unsubscribeHistory) unsubscribeHistory();
+            if (unsubscribeNodes) { unsubscribeNodes(); unsubscribeNodes = null; }
+            if (unsubscribeHistory) { unsubscribeHistory(); unsubscribeHistory = null; }
             cryptoKey = null;
             nodes = [];
             historyList = [];
+            sessionPdfBuffers.clear();
             currentFolderId = null;
-            closeBookReader();
+
             document.getElementById('main-app').classList.add('hidden');
             document.getElementById('lock-screen').classList.remove('hidden');
+            pwdInput.value = '';
             pwdInput.focus();
-            showToast("Aplikasi berhasil dikunci.", "info");
-        });
-
-        // ==================== THEME SWITCHER ====================
-        const themes = ['', 'theme-emerald', 'theme-sunset'];
-        const themeNames = ['Aurora Midnight', 'Emerald Forest', 'Velvet Sunset'];
-        let currentThemeIdx = 0;
-
-        document.getElementById('theme-cycle-btn').addEventListener('click', () => {
-            if (themes[currentThemeIdx]) document.body.classList.remove(themes[currentThemeIdx]);
-            currentThemeIdx = (currentThemeIdx + 1) % themes.length;
-            if (themes[currentThemeIdx]) document.body.classList.add(themes[currentThemeIdx]);
-            showToast(`Tema: ${themeNames[currentThemeIdx]}`, "info");
-        });
-
-        // ==================== TABS & SEARCH ====================
-        document.querySelectorAll('.nav-tab').forEach(btn => {
-            btn.addEventListener('click', () => {
-                activeTab = btn.dataset.tab;
-                document.querySelectorAll('.nav-tab').forEach(b => {
-                    b.classList.remove('border-indigo-400', 'text-white');
-                    b.classList.add('border-transparent', 'text-slate-400');
-                });
-                btn.classList.add('border-indigo-400', 'text-white');
-                btn.classList.remove('border-transparent', 'text-slate-400');
-
-                ['library', 'bookmarks', 'history'].forEach(t => {
-                    document.getElementById(`section-${t}`).classList.toggle('hidden', t !== activeTab);
-                });
-                renderAll();
-            });
+            showToast("Pustaka berhasil dikunci.", "info");
         });
 
         document.getElementById('search-input').addEventListener('input', (e) => {
@@ -1707,277 +1762,71 @@ function doPost(e) {
             renderAll();
         });
 
-        // ==================== NAVIGATION & BREADCRUMBS ====================
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                const isTarget = btn.dataset.tab === tabName;
+                btn.classList.toggle('border-indigo-400', isTarget);
+                btn.classList.toggle('text-white', isTarget);
+                btn.classList.toggle('border-transparent', !isTarget);
+                btn.classList.toggle('text-slate-400', !isTarget);
+            });
+
+            document.getElementById('section-library').classList.toggle('hidden', tabName !== 'library');
+            document.getElementById('section-bookmarks').classList.toggle('hidden', tabName !== 'bookmarks');
+            document.getElementById('section-history').classList.toggle('hidden', tabName !== 'history');
+        }
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+            });
+        });
+
         window.navigateToRoot = () => {
             currentFolderId = null;
-            if (activeTab !== 'library') {
-                document.querySelector('[data-tab="library"]').click();
-            } else {
-                renderAll();
-            }
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            switchTab('library');
+            renderLibrary();
         };
 
         window.openFolder = (folderId) => {
             currentFolderId = folderId;
-            if (activeTab !== 'library') {
-                document.querySelector('[data-tab="library"]').click();
-            } else {
-                renderAll();
-            }
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            switchTab('library');
+            renderLibrary();
         };
 
-        function getBreadcrumbPath(folderId) {
-            const path = [];
-            let curr = nodes.find(n => n.id === folderId);
-            while (curr) {
-                path.unshift(curr);
-                curr = curr.parentId ? nodes.find(n => n.id === curr.parentId) : null;
-            }
-            return path;
-        }
-
         function getFolderName(folderId) {
-            if (!folderId) return "Pustaka Utama";
-            const f = nodes.find(n => n.id === folderId);
-            return f ? f.name : "Pustaka Utama";
+            if (!folderId) return 'Pustaka Utama';
+            const folder = nodes.find(n => n.id === folderId);
+            return folder ? folder.name : 'Pustaka Utama';
         }
 
-        // ==================== RENDERING ====================
-        function renderAll() {
-            renderLibrary();
-            renderBookmarks();
-            renderHistory();
-            updateBadges();
-        }
-
-        function updateBadges() {
-            const bmCount = nodes.filter(n => n.bookmarked).length;
-            document.getElementById('badge-bookmarks').textContent = bmCount;
-            document.getElementById('badge-history').textContent = historyList.length;
-        }
-
-        function renderLibrary() {
-            const currentFolder = currentFolderId ? nodes.find(n => n.id === currentFolderId) : null;
-            
-            // Update Title from Folder Name
-            document.getElementById('current-folder-title').textContent = currentFolder ? currentFolder.name : 'Pustaka Utama';
-            
-            // Update Drive Folder External Link Button
-            const driveLinkEl = document.getElementById('current-folder-drive-link');
-            if (currentFolder && currentFolder.driveUrl) {
-                driveLinkEl.href = currentFolder.driveUrl;
-                driveLinkEl.classList.remove('hidden');
-            } else {
-                driveLinkEl.classList.add('hidden');
-            }
-
-            // Render Breadcrumbs
-            const bcEl = document.getElementById('breadcrumbs');
-            const path = getBreadcrumbPath(currentFolderId);
-            let bcHtml = `<button onclick="navigateToRoot()" class="hover:text-white transition flex items-center gap-1"><i class="fa-solid fa-house text-[11px]"></i> <span>Pustaka</span></button>`;
-            path.forEach((f, idx) => {
-                const isLast = idx === path.length - 1;
-                bcHtml += `<i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>`;
-                if (isLast) {
-                    bcHtml += `<span class="text-indigo-300 font-medium">${escapeHtml(f.name)}</span>`;
-                } else {
-                    bcHtml += `<button onclick="openFolder('${f.id}')" class="hover:text-white transition">${escapeHtml(f.name)}</button>`;
-                }
-            });
-            bcEl.innerHTML = bcHtml;
-
-            // Filter items
-            let filtered = nodes.filter(n => {
-                if (searchQuery) {
-                    return n.name.toLowerCase().includes(searchQuery);
-                }
-                return (n.parentId || null) === (currentFolderId || null);
-            });
-
-            const folders = filtered.filter(n => n.type === 'folder');
-            const files = filtered.filter(n => n.type === 'pdf');
-
-            const foldersBlock = document.getElementById('folders-block');
-            const filesBlock = document.getElementById('files-block');
-            const emptyState = document.getElementById('library-empty');
-
-            if (folders.length === 0 && files.length === 0) {
-                foldersBlock.classList.add('hidden');
-                filesBlock.classList.add('hidden');
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-
-            if (folders.length > 0) {
-                foldersBlock.classList.remove('hidden');
-                document.getElementById('folders-grid').innerHTML = folders.map(renderFolderCard).join('');
-            } else {
-                foldersBlock.classList.add('hidden');
-            }
-
-            if (files.length > 0) {
-                filesBlock.classList.remove('hidden');
-                document.getElementById('files-grid').innerHTML = files.map(renderPdfCard).join('');
-            } else {
-                filesBlock.classList.add('hidden');
-            }
-        }
-
-        function renderFolderCard(folder) {
-            const childCount = nodes.filter(n => n.parentId === folder.id).length;
-            const starIcon = folder.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-300';
-            const driveBadge = folder.driveUrl ? `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/20"><i class="fa-brands fa-google-drive"></i> Drive</span>` : '';
-
-            return `
-                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 group cursor-pointer" onclick="openFolder('${folder.id}')">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/25 flex items-center justify-center text-indigo-300 text-xl group-hover:scale-105 transition">
-                            <i class="fa-solid fa-folder-open"></i>
-                        </div>
-                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                            <button onclick="toggleBookmark('${folder.id}')" class="p-2 rounded-lg hover:bg-white/10 transition" title="Tandai Folder">
-                                <i class="${starIcon}"></i>
-                            </button>
-                            <button onclick="openFolderModal('${folder.id}')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition" title="Edit Folder">
-                                <i class="fa-solid fa-pen text-xs"></i>
-                            </button>
-                            <button onclick="confirmDeleteNode('${folder.id}')" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Hapus Folder">
-                                <i class="fa-solid fa-trash text-xs"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h4 class="font-semibold text-white text-base line-clamp-2 group-hover:text-indigo-200 transition">${escapeHtml(folder.name)}</h4>
-                        <div class="flex items-center justify-between mt-2 text-xs text-slate-400">
-                            <span>${childCount} item</span>
-                            ${driveBadge}
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderPdfCard(pdf) {
-            const starIcon = pdf.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-300';
-            const isLocal = Boolean(pdf.localDataUrl || pdf.hasLocalPdf || pdf.chunkCount > 0 || sessionPdfBuffers.has(pdf.id));
-            const sourceBadge = isLocal
-                ? `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20"><i class="fa-solid fa-book-open"></i> Buku 3D</span>`
-                : `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/20"><i class="fa-brands fa-google-drive"></i> PDF Drive</span>`;
-
-            return `
-                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 group cursor-pointer" onclick="openBookReader('${pdf.id}')">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500/30 to-orange-500/25 border border-rose-400/25 flex items-center justify-center text-rose-300 text-xl group-hover:scale-105 transition">
-                            <i class="fa-solid fa-file-pdf"></i>
-                        </div>
-                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                            <button onclick="toggleBookmark('${pdf.id}')" class="p-2 rounded-lg hover:bg-white/10 transition" title="Tandai PDF">
-                                <i class="${starIcon}"></i>
-                            </button>
-                            <button onclick="confirmDeleteNode('${pdf.id}')" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Hapus PDF">
-                                <i class="fa-solid fa-trash text-xs"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h4 class="font-semibold text-white text-sm sm:text-base line-clamp-2 group-hover:text-cyan-200 transition">${escapeHtml(pdf.name)}</h4>
-                        <div class="flex items-center justify-between mt-2.5">
-                            ${sourceBadge}
-                            <span class="text-[11px] text-indigo-300 font-medium group-hover:translate-x-0.5 transition">Baca <i class="fa-solid fa-book-open ml-1"></i></span>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderBookmarks() {
-            const marked = nodes.filter(n => n.bookmarked && (!searchQuery || n.name.toLowerCase().includes(searchQuery)));
-            const grid = document.getElementById('bookmarks-grid');
-            const empty = document.getElementById('bookmarks-empty');
-
-            if (marked.length === 0) {
-                grid.innerHTML = '';
-                empty.classList.remove('hidden');
-                return;
-            }
-
-            empty.classList.add('hidden');
-            grid.innerHTML = marked.map(item => item.type === 'folder' ? renderFolderCard(item) : renderPdfCard(item)).join('');
-        }
-
-        function renderHistory() {
-            const listEl = document.getElementById('history-list');
-            const emptyEl = document.getElementById('history-empty');
-            const filtered = historyList.filter(h => !searchQuery || h.name.toLowerCase().includes(searchQuery));
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = '';
-                emptyEl.classList.remove('hidden');
-                return;
-            }
-
-            emptyEl.classList.add('hidden');
-            listEl.innerHTML = filtered.map(h => {
-                const dateStr = new Date(h.openedAt).toLocaleString('id-ID', {
-                    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                });
-                const exists = nodes.some(n => n.id === h.pdfId);
-
-                return `
-                    <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/25 flex items-center justify-center text-cyan-300 shrink-0">
-                                <i class="fa-solid fa-book-open-reader"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <h4 class="font-semibold text-white truncate">${escapeHtml(h.name)}</h4>
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-0.5">
-                                    <span><i class="fa-regular fa-folder mr-1"></i>${escapeHtml(h.folderName || 'Pustaka Utama')}</span>
-                                    <span><i class="fa-regular fa-clock mr-1"></i>${dateStr}</span>
-                                    ${h.lastPage ? `<span class="text-indigo-300 font-medium">Hal. ${h.lastPage}</span>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                        <button onclick="openFromHistory('${h.pdfId}', '${escapeAttr(h.driveUrl || '')}', '${escapeAttr(h.name)}')" class="px-4 py-2 rounded-xl ${exists ? 'bg-indigo-500 hover:bg-indigo-400 text-white' : 'bg-white/10 hover:bg-white/15 text-slate-200'} text-xs font-semibold shrink-0 transition">
-                            Lanjutkan Membaca <i class="fa-solid fa-arrow-right ml-1"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ==================== CRUD ACTIONS ====================
+        // ==================== FOLDER & PDF MODAL HANDLERS ====================
         window.openFolderModal = (editId = null) => {
-            const modal = document.getElementById('modal-folder');
-            const title = document.getElementById('modal-folder-title');
-            const idInput = document.getElementById('folder-edit-id');
-            const nameInput = document.getElementById('folder-name-input');
-            const linkInput = document.getElementById('folder-link-input');
+            const form = document.getElementById('form-folder');
+            form.reset();
+            document.getElementById('folder-edit-id').value = editId || '';
 
             if (editId) {
                 const folder = nodes.find(n => n.id === editId);
-                if (!folder) return;
-                title.innerHTML = '<i class="fa-solid fa-pen text-indigo-400"></i> <span>Edit Folder</span>';
-                idInput.value = folder.id;
-                nameInput.value = folder.name;
-                linkInput.value = folder.driveUrl || '';
+                if (folder) {
+                    document.getElementById('modal-folder-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-400"></i> <span>Edit Folder</span>';
+                    document.getElementById('folder-name-input').value = folder.name || '';
+                    document.getElementById('folder-link-input').value = folder.driveUrl || '';
+                }
             } else {
-                title.innerHTML = '<i class="fa-solid fa-folder-plus text-indigo-400"></i> <span>Tambah Folder Baru</span>';
-                idInput.value = '';
-                nameInput.value = '';
-                linkInput.value = '';
+                document.getElementById('modal-folder-title').innerHTML = '<i class="fa-solid fa-folder-plus text-indigo-400"></i> <span>Tambah Folder Baru</span>';
             }
             openModal('modal-folder');
-            setTimeout(() => nameInput.focus(), 100);
         };
 
         document.getElementById('form-folder').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const editId = document.getElementById('folder-edit-id').value;
+            const editId = document.getElementById('folder-edit-id').value.trim();
             const name = document.getElementById('folder-name-input').value.trim();
             const driveUrl = document.getElementById('folder-link-input').value.trim();
             if (!name) return;
@@ -1986,10 +1835,10 @@ function doPost(e) {
                 const existing = nodes.find(n => n.id === editId);
                 if (existing) {
                     await saveNodeToDb({ ...existing, name, driveUrl });
-                    showToast("Folder berhasil diperbarui.", "success");
+                    showToast(`Folder "${name}" berhasil diperbarui.`, "success");
                 }
             } else {
-                const newFolder = {
+                await saveNodeToDb({
                     id: 'fld_' + crypto.randomUUID(),
                     type: 'folder',
                     name,
@@ -1997,9 +1846,8 @@ function doPost(e) {
                     driveUrl,
                     bookmarked: false,
                     createdAt: Date.now()
-                };
-                await saveNodeToDb(newFolder);
-                showToast(`Folder "${name}" berhasil dibuat.`, "success");
+                });
+                showToast(`Folder "${name}" berhasil ditambahkan.`, "success");
             }
             closeModal('modal-folder');
         });
@@ -2033,14 +1881,242 @@ function doPost(e) {
 
         document.getElementById('pdf-file-input').addEventListener('change', (e) => {
             const file = e.target.files[0];
-            if (file) {
-                document.getElementById('pdf-file-label').textContent = `Terpilih: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
-                const nameInput = document.getElementById('pdf-name-input');
-                if (!nameInput.value.trim()) {
-                    nameInput.value = file.name.replace(/\.pdf$/i, '');
-                }
+            if (!file) return;
+            document.getElementById('pdf-file-label').textContent = `File terpilih: ${file.name}`;
+            const titleInput = document.getElementById('pdf-name-input');
+            if (!titleInput.value.trim()) {
+                titleInput.value = file.name.replace(/\.pdf$/i, '');
             }
         });
+
+        // ==================== UI RENDERING FUNCTIONS ====================
+        function renderBreadcrumbs() {
+            const nav = document.getElementById('breadcrumbs');
+            const trail = [];
+            let ptr = currentFolderId;
+            const visited = new Set();
+
+            while (ptr && !visited.has(ptr)) {
+                visited.add(ptr);
+                const fld = nodes.find(n => n.id === ptr);
+                if (!fld) break;
+                trail.unshift(fld);
+                ptr = fld.parentId;
+            }
+
+            let html = `<button onclick="navigateToRoot()" class="hover:text-white flex items-center gap-1 transition"><i class="fa-solid fa-house text-[11px]"></i> <span>Pustaka Utama</span></button>`;
+            trail.forEach((f, idx) => {
+                const isLast = idx === trail.length - 1;
+                html += `<span class="text-slate-600">/</span>`;
+                if (isLast) {
+                    html += `<span class="text-indigo-300 font-medium truncate max-w-[180px]">${escapeHtml(f.name)}</span>`;
+                } else {
+                    html += `<button onclick="openFolder('${escapeAttr(f.id)}')" class="hover:text-white truncate max-w-[150px] transition">${escapeHtml(f.name)}</button>`;
+                }
+            });
+            nav.innerHTML = html;
+        }
+
+        function renderLibrary() {
+            renderBreadcrumbs();
+
+            const currentFolder = currentFolderId ? nodes.find(n => n.id === currentFolderId) : null;
+            document.getElementById('current-folder-title').textContent = searchQuery
+                ? `Hasil Pencarian: "${searchQuery}"`
+                : (currentFolder ? currentFolder.name : 'Pustaka Utama');
+
+            const driveLinkEl = document.getElementById('current-folder-drive-link');
+            if (!searchQuery && currentFolder && currentFolder.driveUrl) {
+                driveLinkEl.href = currentFolder.driveUrl;
+                driveLinkEl.classList.remove('hidden');
+                driveLinkEl.classList.add('inline-flex');
+            } else {
+                driveLinkEl.classList.add('hidden');
+                driveLinkEl.classList.remove('inline-flex');
+            }
+
+            const childFolders = nodes.filter(n => n.type === 'folder' && (
+                searchQuery
+                    ? n.name.toLowerCase().includes(searchQuery)
+                    : (n.parentId || null) === (currentFolderId || null)
+            ));
+
+            const childFiles = nodes.filter(n => n.type === 'pdf' && (
+                searchQuery
+                    ? n.name.toLowerCase().includes(searchQuery)
+                    : (n.parentId || null) === (currentFolderId || null)
+            ));
+
+            const foldersBlock = document.getElementById('folders-block');
+            const foldersGrid = document.getElementById('folders-grid');
+            const filesBlock = document.getElementById('files-block');
+            const filesGrid = document.getElementById('files-grid');
+            const emptyState = document.getElementById('library-empty');
+
+            if (childFolders.length > 0) {
+                foldersBlock.classList.remove('hidden');
+                foldersGrid.innerHTML = childFolders.map(folder => {
+                    const itemCount = nodes.filter(x => x.parentId === folder.id).length;
+                    return `
+                        <div onclick="openFolder('${escapeAttr(folder.id)}')" class="glass-card rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">
+                                    <i class="fa-solid fa-folder"></i>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    ${folder.driveUrl ? `<a href="${escapeAttr(folder.driveUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Buka di Google Drive" class="p-2 rounded-lg hover:bg-white/10 text-emerald-400 transition"><i class="fa-brands fa-google-drive text-xs"></i></a>` : ''}
+                                    <button onclick="event.stopPropagation(); toggleBookmark('${escapeAttr(folder.id)}')" title="Tandai Folder" class="p-2 rounded-lg hover:bg-white/10 transition">
+                                        <i class="${folder.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-white'} text-xs"></i>
+                                    </button>
+                                    <button onclick="event.stopPropagation(); openFolderModal('${escapeAttr(folder.id)}')" title="Edit Folder" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button onclick="event.stopPropagation(); confirmDeleteNode('${escapeAttr(folder.id)}')" title="Hapus Folder" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-white text-sm sm:text-base line-clamp-2 group-hover:text-indigo-200 transition">${escapeHtml(folder.name)}</h4>
+                                <p class="text-xs text-slate-400 mt-1">${itemCount} item tersimpan</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                foldersBlock.classList.add('hidden');
+                foldersGrid.innerHTML = '';
+            }
+
+            if (childFiles.length > 0) {
+                filesBlock.classList.remove('hidden');
+                filesGrid.innerHTML = childFiles.map(file => {
+                    const isLocal = Boolean(file.hasLocalPdf || file.localDataUrl || file.chunkCount > 0 || sessionPdfBuffers.has(file.id));
+                    return `
+                        <div onclick="openBookReader('${escapeAttr(file.id)}')" class="glass-card rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="event.stopPropagation(); toggleBookmark('${escapeAttr(file.id)}')" title="Tandai PDF" class="p-2 rounded-lg hover:bg-white/10 transition">
+                                        <i class="${file.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-white'} text-xs"></i>
+                                    </button>
+                                    <button onclick="event.stopPropagation(); confirmDeleteNode('${escapeAttr(file.id)}')" title="Hapus PDF" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-white text-sm sm:text-base line-clamp-2 group-hover:text-cyan-200 transition">${escapeHtml(file.name)}</h4>
+                                <div class="mt-2 flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium ${isLocal ? 'bg-cyan-500/20 text-cyan-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                                        <i class="fa-solid ${isLocal ? 'fa-book' : 'fa-cloud'} text-[10px]"></i>
+                                        ${isLocal ? 'Buku 3D Lokal' : 'Google Drive'}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 group-hover:text-white transition">Baca &rarr;</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                filesBlock.classList.add('hidden');
+                filesGrid.innerHTML = '';
+            }
+
+            if (childFolders.length === 0 && childFiles.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+        }
+
+        function renderBookmarks() {
+            const grid = document.getElementById('bookmarks-grid');
+            const empty = document.getElementById('bookmarks-empty');
+            const starred = nodes.filter(n => n.bookmarked && (!searchQuery || n.name.toLowerCase().includes(searchQuery)));
+
+            if (starred.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = starred.map(item => {
+                const isFolder = item.type === 'folder';
+                const action = isFolder ? `openFolder('${escapeAttr(item.id)}')` : `openBookReader('${escapeAttr(item.id)}')`;
+                return `
+                    <div onclick="${action}" class="glass-card rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 group">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="w-11 h-11 rounded-xl ${isFolder ? 'bg-indigo-500/20 border-indigo-400/30 text-indigo-300' : 'bg-rose-500/20 border-rose-400/30 text-rose-300'} border flex items-center justify-center text-lg">
+                                <i class="fa-solid ${isFolder ? 'fa-folder' : 'fa-book-open'}"></i>
+                            </div>
+                            <button onclick="event.stopPropagation(); toggleBookmark('${escapeAttr(item.id)}')" title="Hapus Tanda" class="p-2 rounded-lg hover:bg-white/10 text-amber-400 transition">
+                                <i class="fa-solid fa-star text-xs"></i>
+                            </button>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-white text-sm sm:text-base line-clamp-2">${escapeHtml(item.name)}</h4>
+                            <p class="text-xs text-slate-400 mt-1">${isFolder ? 'Folder' : `Folder: ${escapeHtml(getFolderName(item.parentId))}`}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const emptyEl = document.getElementById('history-empty');
+            const filtered = historyList.filter(h => !searchQuery || (h.name || '').toLowerCase().includes(searchQuery));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(h => {
+                const dateStr = h.openedAt
+                    ? new Date(h.openedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+                    : '';
+                return `
+                    <div onclick="openFromHistory('${escapeAttr(h.pdfId)}', '${escapeAttr(h.driveUrl || '')}', '${escapeAttr(h.name)}')" class="glass-card rounded-2xl p-4 cursor-pointer flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center text-lg shrink-0">
+                                <i class="fa-solid fa-book-reader"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-semibold text-white text-sm sm:text-base truncate">${escapeHtml(h.name)}</h4>
+                                <p class="text-xs text-slate-400 truncate">
+                                    Folder: ${escapeHtml(h.folderName || 'Pustaka Utama')} &bull; Halaman ${h.lastPage || 1} &bull; ${escapeHtml(dateStr)}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="px-3.5 py-2 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-medium shrink-0">
+                            Lanjutkan Membaca
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateBadges() {
+            const starredCount = nodes.filter(n => n.bookmarked).length;
+            const bmBadge = document.getElementById('badge-bookmarks');
+            const histBadge = document.getElementById('badge-history');
+            if (bmBadge) bmBadge.textContent = starredCount;
+            if (histBadge) histBadge.textContent = historyList.length;
+        }
+
+        function renderAll() {
+            renderLibrary();
+            renderBookmarks();
+            renderHistory();
+            updateBadges();
+        }
 
         document.getElementById('form-pdf').addEventListener('submit', async (e) => {
             e.preventDefault();
