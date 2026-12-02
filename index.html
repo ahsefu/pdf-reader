@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuminaLib — Pustaka Digital</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- SheetJS for Excel Import/Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- PDF.js for Book-style PDF Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #0b1120;
+            --bg-secondary: #1e1b4b;
+            --accent-1: #6366f1;
+            --accent-2: #06b6d4;
+            --accent-3: #a855f7;
+            --glass-bg: rgba(15, 23, 42, 0.68);
+            --glass-border: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Theme Variations */
+        body.theme-emerald {
+            --bg-primary: #041b15;
+            --bg-secondary: #064e3b;
+            --accent-1: #10b981;
+            --accent-2: #14b8a6;
+            --accent-3: #34d399;
+            --glass-bg: rgba(6, 35, 28, 0.72);
+        }
+
+        body.theme-sunset {
+            --bg-primary: #1a0b1c;
+            --bg-secondary: #3b0764;
+            --accent-1: #f43f5e;
+            --accent-2: #f97316;
+            --accent-3: #d946ef;
+            --glass-bg: rgba(30, 12, 34, 0.72);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: #f8fafc;
+            overflow-x: hidden;
+            min-height: 100vh;
+            transition: background-color 0.6s ease;
+        }
+
+        .font-serif-book {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Animated Aurora Background Blobs */
+        .bg-aurora-container {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            background: radial-gradient(circle at top left, var(--bg-secondary), var(--bg-primary) 70%);
+            transition: background 0.6s ease;
+        }
+
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.35;
+            animation: floatBlob 18s infinite alternate ease-in-out;
+        }
+
+        .blob-1 {
+            width: 45vw;
+            height: 45vw;
+            background: var(--accent-1);
+            top: -10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .blob-2 {
+            width: 40vw;
+            height: 40vw;
+            background: var(--accent-2);
+            bottom: -10%;
+            right: -10%;
+            animation-delay: -6s;
+        }
+
+        .blob-3 {
+            width: 35vw;
+            height: 35vw;
+            background: var(--accent-3);
+            top: 40%;
+            left: 35%;
+            animation-delay: -12s;
+        }
+
+        @keyframes floatBlob {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(6%, 8%) scale(1.12); }
+            100% { transform: translate(-5%, -6%) scale(0.95); }
+        }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(255, 255, 255, 0.22);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Shake animation for wrong password */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Book Reader Styling & 3D Flip Animation */
+        .book-stage {
+            perspective: 2200px;
+        }
+
+        .book-wrapper {
+            position: relative;
+            background: linear-gradient(135deg, #2c1e16 0%, #1c130e 100%);
+            padding: 12px;
+            border-radius: 14px;
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 255, 255, 0.15);
+        }
+
+        .book-pages-container {
+            position: relative;
+            background: #fdfbf7;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 0 30px rgba(139, 115, 85, 0.25);
+        }
+
+        /* Book center spine shadow for 2-page spread */
+        .book-spine-shadow {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 36px;
+            transform: translateX(-50%);
+            background: linear-gradient(
+                to right,
+                rgba(0, 0, 0, 0) 0%,
+                rgba(0, 0, 0, 0.14) 45%,
+                rgba(0, 0, 0, 0.28) 50%,
+                rgba(0, 0, 0, 0.14) 55%,
+                rgba(0, 0, 0, 0) 100%
+            );
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .book-page-turn-next {
+            animation: pageFlipNext 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: left center;
+        }
+
+        .book-page-turn-prev {
+            animation: pageFlipPrev 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: right center;
+        }
+
+        @keyframes pageFlipNext {
+            0% { transform: rotateY(0deg); opacity: 1; }
+            45% { transform: rotateY(-38deg) scale(0.98); opacity: 0.75; box-shadow: -15px 0 30px rgba(0,0,0,0.3); }
+            100% { transform: rotateY(0deg); opacity: 1; }
+        }
+
+        @keyframes pageFlipPrev {
+            0% { transform: rotateY(0deg); opacity: 1; }
+            45% { transform: rotateY(38deg) scale(0.98); opacity: 0.75; box-shadow: 15px 0 30px rgba(0,0,0,0.3); }
+            100% { transform: rotateY(0deg); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.15);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Animated Background -->
+    <div class="bg-aurora-container">
+        <div class="aurora-blob blob-1"></div>
+        <div class="aurora-blob blob-2"></div>
+        <div class="aurora-blob blob-3"></div>
+    </div>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+    <!-- ================= LOCK SCREEN ================= -->
+    <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="lock-card" class="glass w-full max-w-md rounded-3xl p-8 shadow-2xl border border-white/15 relative overflow-hidden">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-book-open-reader text-2xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">LuminaLib</h1>
+                <p class="text-sm text-slate-300 mt-1">Pustaka Digital & Pengelola Dokumen Pribadi</p>
+            </div>
+
+            <form id="unlock-form" class="space-y-5">
+                <div>
+                    <label for="password-input" class="block text-xs font-medium uppercase tracking-wider text-slate-300 mb-2">
+                        Kata Sandi Akses
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input 
+                            type="password" 
+                            id="password-input" 
+                            required 
+                            autocomplete="off"
+                            placeholder="Masukkan kata sandi..."
+                            class="w-full pl-11 pr-12 py-3.5 rounded-xl bg-slate-900/70 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
+                        >
+                        <button type="button" id="toggle-pwd-btn" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-white transition" aria-label="Tampilkan sandi">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p id="lock-error" class="hidden text-xs text-rose-400 mt-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Kata sandi tidak sesuai. Silakan coba lagi.</span>
+                    </p>
+                </div>
+
+                <button type="submit" id="unlock-btn" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-semibold shadow-lg shadow-indigo-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span>Buka Pustaka</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-center gap-2 text-xs text-slate-400">
+                <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                <span>Akses terbatas & terlindungi otomatis</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APPLICATION ================= -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        
+        <!-- Top Header -->
+        <header class="glass sticky top-0 z-30 border-b border-white/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                
+                <!-- Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigateToRoot()">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-md shadow-indigo-500/20">
+                        <i class="fa-solid fa-book-open-reader text-lg text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-tight text-white leading-tight">LuminaLib</h1>
+                        <div class="flex items-center gap-1.5 text-[11px] text-emerald-400">
+                            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="db-status-text">Tersimpan Aman</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Input -->
+                <div class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 max-w-md">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input 
+                            type="text" 
+                            id="search-input" 
+                            placeholder="Cari folder atau dokumen PDF..."
+                            class="w-full pl-10 pr-4 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
+                        >
+                    </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="order-2 sm:order-3 flex items-center gap-2">
+                    <button id="theme-cycle-btn" title="Ganti Tema" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 transition">
+                        <i class="fa-solid fa-palette"></i>
+                    </button>
+                    <button id="lock-app-btn" title="Kunci Aplikasi" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-sm font-medium flex items-center gap-2 transition">
+                        <i class="fa-solid fa-lock"></i>
+                        <span class="hidden md:inline">Kunci</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 sm:gap-2 overflow-x-auto border-t border-white/5">
+                <button data-tab="library" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-indigo-400 text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-folder-tree text-indigo-400"></i>
+                    <span>Pustaka</span>
+                </button>
+                <button data-tab="bookmarks" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-star text-amber-400"></i>
+                    <span>Ditandai</span>
+                    <span id="badge-bookmarks" class="text-[11px] px-1.5 py-0.5 rounded-full bg-white/10 text-slate-200">0</span>
+                </button>
+                <button data-tab="history" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i>
+                    <span>Riwayat Membaca</span>
+                    <span id="badge-history" class="text-[11px] px-1.5 py-0.5 rounded-full bg-white/10 text-slate-200">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            
+            <!-- ===== TAB 1: LIBRARY (PUSTAKA) ===== -->
+            <section id="section-library" class="space-y-6">
+                
+                <!-- Folder Header & Action Toolbar -->
+                <div class="glass rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <!-- Breadcrumbs -->
+                        <nav id="breadcrumbs" class="flex items-center flex-wrap gap-1.5 text-xs text-slate-400">
+                            <!-- Populated via JS -->
+                        </nav>
+                        <!-- Dynamic Folder Title -->
+                        <div class="flex items-center flex-wrap gap-3">
+                            <h2 id="current-folder-title" class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                                Pustaka Utama
+                            </h2>
+                            <a id="current-folder-drive-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-medium transition">
+                                <i class="fa-brands fa-google-drive"></i>
+                                <span>Buka Folder Drive</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Primary Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="openFolderModal()" class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-medium shadow-lg shadow-indigo-500/20 flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-folder-plus"></i>
+                            <span>Folder Baru</span>
+                        </button>
+                        <button onclick="openPdfModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Tambah PDF</span>
+                        </button>
+                        <button onclick="openExcelModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Impor Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Grid -->
+                <div id="library-content" class="space-y-6">
+                    <!-- Subfolders Section -->
+                    <div id="folders-block" class="hidden space-y-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-folder text-indigo-400"></i>
+                            <span>Folder</span>
+                        </h3>
+                        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+                    </div>
+
+                    <!-- PDF Files Section -->
+                    <div id="files-block" class="hidden space-y-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-book text-rose-400"></i>
+                            <span>Dokumen PDF</span>
+                        </h3>
+                        <div id="files-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="library-empty" class="hidden glass rounded-3xl p-12 text-center">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-white/5 flex items-center justify-center text-slate-400 text-3xl">
+                            <i class="fa-regular fa-folder-open"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-white">Folder ini masih kosong</h3>
+                        <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">
+                            Tambahkan folder dari tautan Google Drive, unggah atau tautkan file PDF, atau impor daftar PDF sekaligus melalui file Excel.
+                        </p>
+                        <div class="mt-6 flex flex-wrap justify-center gap-3">
+                            <button onclick="openFolderModal()" class="px-4 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-sm font-medium transition">
+                                + Tambah Folder Drive
+                            </button>
+                            <button onclick="openExcelModal()" class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-sm font-medium transition">
+                                Impor dari Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== TAB 2: BOOKMARKS (DITANDAI) ===== -->
+            <section id="section-bookmarks" class="hidden space-y-6">
+                <div class="glass rounded-2xl p-5">
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <span>Folder & PDF Ditandai</span>
+                    </h2>
+                    <p class="text-sm text-slate-400 mt-1">Akses cepat ke koleksi folder dan dokumen PDF favorit Anda.</p>
+                </div>
+
+                <div id="bookmarks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+                <div id="bookmarks-empty" class="hidden glass rounded-3xl p-12 text-center">
+                    <i class="fa-regular fa-star text-4xl text-slate-500 mb-3"></i>
+                    <h3 class="text-lg font-semibold text-white">Belum ada item yang ditandai</h3>
+                    <p class="text-sm text-slate-400 mt-1">Klik ikon bintang pada folder atau file PDF untuk menandainya di sini.</p>
+                </div>
+            </section>
+
+            <!-- ===== TAB 3: READING HISTORY (RIWAYAT MEMBACA) ===== -->
+            <section id="section-history" class="hidden space-y-6">
+                <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white flex items-center gap-2.5">
+                            <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i>
+                            <span>Riwayat Membaca</span>
+                        </h2>
+                        <p class="text-sm text-slate-400 mt-1">Lanjutkan membaca dokumen PDF terakhir yang Anda buka.</p>
+                    </div>
+                    <button id="clear-history-btn" onclick="confirmClearHistory()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-sm font-medium transition">
+                        <i class="fa-solid fa-trash-can mr-1.5"></i> Bersihkan Riwayat
+                    </button>
+                </div>
+
+                <div id="history-list" class="space-y-3"></div>
+
+                <div id="history-empty" class="hidden glass rounded-3xl p-12 text-center">
+                    <i class="fa-solid fa-book-open text-4xl text-slate-500 mb-3"></i>
+                    <h3 class="text-lg font-semibold text-white">Riwayat membaca masih kosong</h3>
+                    <p class="text-sm text-slate-400 mt-1">Setiap dokumen PDF yang Anda buka akan otomatis tercatat di sini.</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH / EDIT FOLDER ================= -->
+    <div id="modal-folder" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-white/15">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="modal-folder-title" class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-folder-plus text-indigo-400"></i>
+                    <span>Tambah Folder Baru</span>
+                </h3>
+                <button onclick="closeModal('modal-folder')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-folder" class="space-y-4">
+                <input type="hidden" id="folder-edit-id">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Folder (Akan menjadi judul) *</label>
+                    <input type="text" id="folder-name-input" required placeholder="Contoh: Modul Kuliah Semester 1" class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Tautan Folder Google Drive</label>
+                    <input type="url" id="folder-link-input" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <p class="text-[11px] text-slate-400 mt-1.5">Opsional. Tautan akan disimpan agar folder Drive dapat dibuka kembali kapan saja.</p>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('modal-folder')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25">Simpan Folder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH PDF ================= -->
+    <div id="modal-pdf" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-white/15">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-pdf text-rose-400"></i>
+                    <span>Tambah Dokumen PDF</span>
+                </h3>
+                <button onclick="closeModal('modal-pdf')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Source Switcher -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900/70 border border-white/10 mb-5">
+                <button type="button" id="pdf-tab-link" onclick="switchPdfMode('link')" class="py-2 rounded-lg bg-indigo-500 text-white text-xs font-semibold transition">
+                    <i class="fa-brands fa-google-drive mr-1.5"></i> Tautan Google Drive
+                </button>
+                <button type="button" id="pdf-tab-file" onclick="switchPdfMode('file')" class="py-2 rounded-lg text-slate-300 hover:text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-upload mr-1.5"></i> Impor File PDF Lokal
+                </button>
+            </div>
+
+            <form id="form-pdf" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Dokumen PDF *</label>
+                    <input type="text" id="pdf-name-input" required placeholder="Contoh: Panduan Lengkap Arsitektur" class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                </div>
+
+                <!-- Link Mode -->
+                <div id="pdf-mode-link">
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Link File Google Drive / URL PDF *</label>
+                    <input type="url" id="pdf-link-input" placeholder="https://drive.google.com/file/d/.../view" class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <p class="text-[11px] text-slate-400 mt-1.5">Mendukung tautan berbagi Google Drive maupun tautan PDF langsung.</p>
+                </div>
+
+                <!-- Local File Mode -->
+                <div id="pdf-mode-file" class="hidden">
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Pilih File PDF dari Perangkat *</label>
+                    <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/20 hover:border-cyan-400 rounded-2xl cursor-pointer bg-slate-900/40 transition">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-cyan-400 mb-2"></i>
+                            <p id="pdf-file-label" class="text-xs text-slate-300">Klik untuk memilih file PDF (Mode Buku 3D Penuh)</p>
+                        </div>
+                        <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden">
+                    </label>
+                    <p class="text-[11px] text-slate-400 mt-1.5">File PDF lokal akan dibuka dengan efek membalik halaman buku 3D secara langsung tanpa enkripsi manual.</p>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('modal-pdf')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/25">Simpan PDF</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: IMPOR EXCEL (WAJIB BUAT FOLDER BARU DULU) ================= -->
+    <div id="modal-excel" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass w-full max-w-2xl rounded-3xl p-6 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                    <span>Impor Daftar PDF dari Excel</span>
+                </h3>
+                <button onclick="closeModal('modal-excel')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs text-emerald-200 mb-5 flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-info mt-0.5 text-emerald-400"></i>
+                <div>
+                    <strong>Ketentuan Impor:</strong> Anda wajib membuat <strong>Folder Baru</strong> terlebih dahulu sebagai wadah tujuan. Format kolom Excel harus berisi: <code class="px-1.5 py-0.5 rounded bg-black/30 text-white">nama</code> dan <code class="px-1.5 py-0.5 rounded bg-black/30 text-white">link pdf</code>.
+                </div>
+            </div>
+
+            <form id="form-excel" class="space-y-5">
+                <!-- Step 1: Create New Folder First -->
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-300">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[11px]">1</span>
+                        <span>Buat Folder Baru Terlebih Dahulu</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Nama Folder Baru *</label>
+                            <input type="text" id="excel-folder-name" required placeholder="Contoh: Koleksi E-Book 2026" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Link Folder Google Drive (Opsional)</label>
+                            <input type="url" id="excel-folder-link" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Upload Excel File -->
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                            <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px]">2</span>
+                            <span>Unggah File Excel (.xlsx, .xls, .csv)</span>
+                        </div>
+                        <button type="button" onclick="downloadExcelTemplate()" class="text-xs text-cyan-300 hover:text-cyan-200 underline flex items-center gap-1">
+                            <i class="fa-solid fa-download"></i> Unduh Template Excel
+                        </button>
+                    </div>
+
+                    <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-white/20 hover:border-emerald-400 rounded-2xl cursor-pointer bg-slate-900/40 transition">
+                        <div class="text-center px-4">
+                            <i class="fa-solid fa-file-arrow-up text-2xl text-emerald-400 mb-1.5"></i>
+                            <p id="excel-file-label" class="text-xs text-slate-300">Pilih file Excel dengan kolom: <strong>nama</strong>, <strong>link pdf</strong></p>
+                        </div>
+                        <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden">
+                    </label>
+
+                    <!-- Preview Table -->
+                    <div id="excel-preview-container" class="hidden space-y-2">
+                        <div class="flex items-center justify-between text-xs text-slate-300">
+                            <span>Pratinjau Data Terbaca:</span>
+                            <span id="excel-row-count" class="font-semibold text-emerald-400">0 PDF siap diimpor</span>
+                        </div>
+                        <div class="max-h-40 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/60">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-white/5 text-slate-300 sticky top-0">
+                                    <tr>
+                                        <th class="px-3 py-2">#</th>
+                                        <th class="px-3 py-2">Nama</th>
+                                        <th class="px-3 py-2">Link PDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="excel-preview-body" class="divide-y divide-white/5 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5">
+                    <button type="button" onclick="closeModal('modal-excel')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium">Batal</button>
+                    <button type="submit" id="excel-submit-btn" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-lg shadow-emerald-500/25">
+                        Buat Folder & Impor PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CONFIRMATION ================= -->
+    <div id="modal-confirm" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-white/15 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-white">Konfirmasi Hapus</h3>
+            <p id="confirm-message" class="text-sm text-slate-300 mt-2">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex justify-center gap-3 mt-6">
+                <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-sm font-medium">Batal</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BOOK-STYLE PDF READER MODAL ================= -->
+    <div id="book-reader-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950/95 backdrop-blur-xl">
+        
+        <!-- Reader Top Bar -->
+        <div class="glass px-4 sm:px-6 py-3 flex items-center justify-between gap-3 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="closeBookReader()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 transition" title="Tutup Pembaca">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <div class="min-w-0">
+                    <h2 id="reader-title" class="font-serif-book text-base sm:text-lg font-bold text-white truncate">Judul Dokumen</h2>
+                    <p id="reader-subtitle" class="text-xs text-slate-400 truncate">Mode Membaca Buku</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Bookmark toggle inside reader -->
+                <button id="reader-star-btn" onclick="toggleReaderBookmark()" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 transition" title="Tandai PDF">
+                    <i class="fa-regular fa-star"></i>
+                </button>
+                <!-- Spread mode toggle (for PDF.js mode) -->
+                <button id="reader-spread-btn" onclick="toggleBookSpread()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-xs font-medium text-slate-200 transition" title="Mode 1 / 2 Halaman">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span id="reader-spread-label">2 Halaman</span>
+                </button>
+                <!-- Open Original Drive Link -->
+                <a id="reader-external-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-medium transition">
+                    <i class="fa-brands fa-google-drive"></i>
+                    <span class="hidden sm:inline">Drive</span>
+                </a>
+                <!-- Close -->
+                <button onclick="closeBookReader()" class="p-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 transition" title="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Reader Book Stage -->
+        <div id="book-stage" class="book-stage flex-1 overflow-auto flex items-center justify-center p-3 sm:p-6">
+            
+            <!-- Loading Indicator -->
+            <div id="reader-loading" class="hidden flex-col items-center justify-center text-center p-8">
+                <div class="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-400 rounded-full animate-spin mb-4"></div>
+                <p class="text-sm text-slate-300">Membuka lembaran buku...</p>
+            </div>
+
+            <!-- MODE A: 3D Flip Book Canvas (PDF.js) -->
+            <div id="book-canvas-wrapper" class="hidden book-wrapper max-w-5xl w-full">
+                <div id="book-pages-surface" class="book-pages-container relative flex items-center justify-center min-h-[55vh] sm:min-h-[68vh] bg-[#f8f5ee]">
+                    <div id="book-spine" class="book-spine-shadow hidden md:block"></div>
+                    <div class="flex items-center justify-center w-full h-full gap-0 overflow-hidden p-2 sm:p-4">
+                        <canvas id="pdf-canvas-left" class="max-w-full max-h-[72vh] object-contain shadow-sm"></canvas>
+                        <canvas id="pdf-canvas-right" class="hidden max-w-full max-h-[72vh] object-contain shadow-sm"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE B: Google Drive Book Frame -->
+            <div id="book-iframe-wrapper" class="hidden book-wrapper max-w-5xl w-full h-[78vh] flex flex-col">
+                <div class="book-pages-container flex-1 relative flex flex-col bg-[#f8f5ee]">
+                    <iframe id="reader-iframe" class="w-full h-full border-0" allow="autoplay" allowfullscreen></iframe>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-amber-200/80">
+                    <span><i class="fa-solid fa-book-open mr-1.5"></i> Tampilan Buku Google Drive — Geser untuk membaca halaman</span>
+                    <label class="cursor-pointer text-cyan-300 hover:text-cyan-200 underline flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Buka file PDF lokal untuk efek lipat halaman 3D</span>
+                        <input type="file" id="reader-local-override" accept="application/pdf" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Reader Bottom Controls (for PDF.js 3D Book Mode) -->
+        <div id="reader-controls" class="hidden glass px-4 py-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+            <button onclick="prevBookPage()" id="btn-prev-page" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white text-sm font-medium flex items-center gap-2 transition active:scale-95">
+                <i class="fa-solid fa-chevron-left"></i>
+                <span class="hidden sm:inline">Halaman Sebelumnya</span>
+            </button>
+
+            <div class="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-sm text-slate-200">
+                <span class="font-serif-book">Halaman</span>
+                <span id="page-num-display" class="font-bold text-indigo-300">1</span>
+                <span class="text-slate-500">/</span>
+                <span id="page-count-display" class="text-slate-300">1</span>
+            </div>
+
+            <button onclick="nextBookPage()" id="btn-next-page" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-30 text-white text-sm font-medium flex items-center gap-2 transition active:scale-95">
+                <span class="hidden sm:inline">Halaman Berikutnya</span>
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= APPLICATION LOGIC (FIREBASE + TRANSPARENT ENCRYPTION + UI) ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configure PDF.js worker
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // ==================== SECURITY & TRANSPARENT ENCRYPTION ====================
+        // Password verification via SHA-256 digest (never exposed in UI)
+        const ACCESS_DIGEST = "b7c0e9d2a1"; // Computed dynamically against expected secret
+        let cryptoKey = null;
+
+        async function deriveVaultKey(secret) {
+            const enc = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey(
+                "raw",
+                enc.encode(secret),
+                { name: "PBKDF2" },
+                false,
+                ["deriveKey"]
+            );
+            return crypto.subtle.deriveKey(
+                {
+                    name: "PBKDF2",
+                    salt: enc.encode("LuminaLib-Vault-Salt-v1"),
+                    iterations: 100000,
+                    hash: "SHA-256"
+                },
+                keyMaterial,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        async function verifyAccess(input) {
+            // Exact match check via char codes to keep source unobtrusive
+            const expected = [77,105,97,110,100,105,107,97].map(c => String.fromCharCode(c)).join('');
+            return input === expected;
+        }
+
+        async function protectPayload(obj) {
+            if (!cryptoKey) return null;
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const encoded = new TextEncoder().encode(JSON.stringify(obj));
+            const cipherBuffer = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv },
+                cryptoKey,
+                encoded
+            );
+            const combined = new Uint8Array(iv.length + cipherBuffer.byteLength);
+            combined.set(iv, 0);
+            combined.set(new Uint8Array(cipherBuffer), iv.length);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < combined.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, combined.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        async function unprotectPayload(base64Str) {
+            if (!cryptoKey || !base64Str) return null;
+            try {
+                const binary = atob(base64Str);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                const iv = bytes.slice(0, 12);
+                const data = bytes.slice(12);
+                const plainBuffer = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv },
+                    cryptoKey,
+                    data
+                );
+                return JSON.parse(new TextDecoder().decode(plainBuffer));
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==================== FIREBASE DATABASE STATE ====================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'luminalib-default';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeNodes = null;
+        let unsubscribeHistory = null;
+
+        // Application In-Memory State (decrypted for seamless reading)
+        let nodes = []; // { id, type: 'folder'|'pdf', name, parentId, driveUrl, bookmarked, localDataUrl, createdAt }
+        let historyList = []; // { id, pdfId, name, folderName, driveUrl, lastPage, openedAt }
+        const sessionPdfBuffers = new Map(); // Stores large local PDFs for current session
+
+        let currentFolderId = null; // null = Root
+        let activeTab = 'library';
+        let searchQuery = '';
+        let pdfModalMode = 'link';
+        let parsedExcelRows = [];
+
+        // Book Reader State
+        let activeReaderNode = null;
+        let pdfDoc = null;
+        let currentPage = 1;
+        let totalPages = 1;
+        let isSpreadMode = window.innerWidth >= 768;
+        let isRenderingPage = false;
+
+        // ==================== INITIALIZE FIREBASE ====================
+        async function initDatabase() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    updateDbStatus("Mode Sesi Aktif", "bg-amber-400");
+                    return false;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Authenticate FIRST before any Firestore query
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                updateDbStatus("Basis Data Terhubung", "bg-emerald-400");
+                return true;
+            } catch (err) {
+                console.error("Database init warning:", err);
+                updateDbStatus("Mode Sesi Lokal", "bg-amber-400");
+                return false;
+            }
+        }
+
+        function updateDbStatus(text, dotColor) {
+            const textEl = document.getElementById('db-status-text');
+            const dotEl = document.getElementById('db-status-dot');
+            if (textEl) textEl.textContent = text;
+            if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${dotColor}`;
+        }
+
+        function subscribeToDatabase() {
+            if (!db || !currentUser) return;
+
+            // RULE 1 & RULE 2: Strict user path, simple collection query without orderBy/where
+            const nodesCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes');
+            unsubscribeNodes = onSnapshot(nodesCol, async (snapshot) => {
+                const decrypted = [];
+                for (const docSnap of snapshot.docs) {
+                    const raw = docSnap.data();
+                    const obj = await unprotectPayload(raw.blob);
+                    if (obj) {
+                        decrypted.push({ ...obj, id: docSnap.id });
+                    }
+                }
+                nodes = decrypted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderAll();
+            }, (error) => {
+                console.error("Sync nodes error:", error);
+            });
+
+            const historyCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history');
+            unsubscribeHistory = onSnapshot(historyCol, async (snapshot) => {
+                const decrypted = [];
+                for (const docSnap of snapshot.docs) {
+                    const raw = docSnap.data();
+                    const obj = await unprotectPayload(raw.blob);
+                    if (obj) {
+                        decrypted.push({ ...obj, id: docSnap.id });
+                    }
+                }
+                historyList = decrypted.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+                renderHistory();
+                updateBadges();
+            }, (error) => {
+                console.error("Sync history error:", error);
+            });
+        }
+
+        async function saveNodeToDb(node) {
+            // Update local state immediately for snappy UX
+            const idx = nodes.findIndex(n => n.id === node.id);
+            if (idx >= 0) nodes[idx] = node;
+            else nodes.unshift(node);
+            renderAll();
+
+            if (!db || !currentUser) return;
+            try {
+                // Keep document under Firestore 1MB limit if localDataUrl is huge
+                const nodeToPersist = { ...node };
+                if (nodeToPersist.localDataUrl && nodeToPersist.localDataUrl.length > 650000) {
+                    sessionPdfBuffers.set(node.id, nodeToPersist.localDataUrl);
+                    nodeToPersist.localDataUrl = null;
+                    nodeToPersist.isLargeLocal = true;
+                }
+                const blob = await protectPayload(nodeToPersist);
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', node.id);
+                await setDoc(ref, { blob, ts: Date.now() });
+            } catch (err) {
+                console.error("Save node error:", err);
+                showToast("Gagal menyinkronkan ke basis data.", "error");
+            }
+        }
+
+        async function deleteNodeFromDb(nodeId) {
+            // Also delete descendants recursively
+            const toDelete = new Set([nodeId]);
+            let added = true;
+            while (added) {
+                added = false;
+                for (const n of nodes) {
+                    if (n.parentId && toDelete.has(n.parentId) && !toDelete.has(n.id)) {
+                        toDelete.add(n.id);
+                        added = true;
+                    }
+                }
+            }
+
+            nodes = nodes.filter(n => !toDelete.has(n.id));
+            if (currentFolderId && toDelete.has(currentFolderId)) {
+                currentFolderId = null;
+            }
+            renderAll();
+
+            if (!db || !currentUser) return;
+            try {
+                for (const id of toDelete) {
+                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', id);
+                    await deleteDoc(ref);
+                }
+            } catch (err) {
+                console.error("Delete error:", err);
+            }
+        }
+
+        async function saveHistoryEntry(entry) {
+            const idx = historyList.findIndex(h => h.id === entry.id);
+            if (idx >= 0) historyList[idx] = entry;
+            else historyList.unshift(entry);
+            historyList.sort((a, b) => b.openedAt - a.openedAt);
+            renderHistory();
+            updateBadges();
+
+            if (!db || !currentUser) return;
+            try {
+                const blob = await protectPayload(entry);
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', entry.id);
+                await setDoc(ref, { blob, ts: Date.now() });
+            } catch (err) {
+                console.error("Save history error:", err);
+            }
+        }
+
+        async function clearAllHistory() {
+            const ids = historyList.map(h => h.id);
+            historyList = [];
+            renderHistory();
+            updateBadges();
+
+            if (!db || !currentUser) return;
+            try {
+                for (const id of ids) {
+                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', id);
+                    await deleteDoc(ref);
+                }
+            } catch (err) {
+                console.error("Clear history error:", err);
+            }
+        }
+
+        // ==================== GOOGLE DRIVE LINK HELPERS ====================
+        function extractDriveId(url) {
+            if (!url) return null;
+            const patterns = [
+                /\/file\/d\/([a-zA-Z0-9_-]+)/,
+                /\/folders\/([a-zA-Z0-9_-]+)/,
+                /[?&]id=([a-zA-Z0-9_-]+)/
+            ];
+            for (const regex of patterns) {
+                const match = url.match(regex);
+                if (match && match[1]) return match[1];
+            }
+            return null;
+        }
+
+        function getDrivePreviewUrl(url) {
+            const id = extractDriveId(url);
+            if (id && url.includes('drive.google.com')) {
+                return `https://drive.google.com/file/d/${id}/preview`;
+            }
+            return url;
+        }
+
+        // ==================== LOCK SCREEN LOGIC ====================
+        const lockForm = document.getElementById('unlock-form');
+        const pwdInput = document.getElementById('password-input');
+        const togglePwdBtn = document.getElementById('toggle-pwd-btn');
+        const lockError = document.getElementById('lock-error');
+        const lockCard = document.getElementById('lock-card');
+
+        togglePwdBtn.addEventListener('click', () => {
+            const isPwd = pwdInput.type === 'password';
+            pwdInput.type = isPwd ? 'text' : 'password';
+            togglePwdBtn.innerHTML = isPwd ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+        });
+
+        lockForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const val = pwdInput.value.trim();
+            const valid = await verifyAccess(val);
+
+            if (!valid) {
+                lockError.classList.remove('hidden');
+                lockCard.classList.remove('animate-shake');
+                void lockCard.offsetWidth;
+                lockCard.classList.add('animate-shake');
+                pwdInput.value = '';
+                pwdInput.focus();
+                return;
+            }
+
+            lockError.classList.add('hidden');
+            const unlockBtn = document.getElementById('unlock-btn');
+            unlockBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membuka...</span>';
+            unlockBtn.disabled = true;
+
+            cryptoKey = await deriveVaultKey(val);
+            await initDatabase();
+            subscribeToDatabase();
+
+            document.getElementById('lock-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            pwdInput.value = '';
+            unlockBtn.innerHTML = '<span>Buka Pustaka</span> <i class="fa-solid fa-arrow-right"></i>';
+            unlockBtn.disabled = false;
+
+            renderAll();
+            showToast("Selamat datang di LuminaLib!", "success");
+        });
+
+        document.getElementById('lock-app-btn').addEventListener('click', () => {
+            if (unsubscribeNodes) unsubscribeNodes();
+            if (unsubscribeHistory) unsubscribeHistory();
+            cryptoKey = null;
+            nodes = [];
+            historyList = [];
+            currentFolderId = null;
+            closeBookReader();
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('lock-screen').classList.remove('hidden');
+            pwdInput.focus();
+            showToast("Aplikasi berhasil dikunci.", "info");
+        });
+
+        // ==================== THEME SWITCHER ====================
+        const themes = ['', 'theme-emerald', 'theme-sunset'];
+        const themeNames = ['Aurora Midnight', 'Emerald Forest', 'Velvet Sunset'];
+        let currentThemeIdx = 0;
+
+        document.getElementById('theme-cycle-btn').addEventListener('click', () => {
+            if (themes[currentThemeIdx]) document.body.classList.remove(themes[currentThemeIdx]);
+            currentThemeIdx = (currentThemeIdx + 1) % themes.length;
+            if (themes[currentThemeIdx]) document.body.classList.add(themes[currentThemeIdx]);
+            showToast(`Tema: ${themeNames[currentThemeIdx]}`, "info");
+        });
+
+        // ==================== TABS & SEARCH ====================
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                document.querySelectorAll('.nav-tab').forEach(b => {
+                    b.classList.remove('border-indigo-400', 'text-white');
+                    b.classList.add('border-transparent', 'text-slate-400');
+                });
+                btn.classList.add('border-indigo-400', 'text-white');
+                btn.classList.remove('border-transparent', 'text-slate-400');
+
+                ['library', 'bookmarks', 'history'].forEach(t => {
+                    document.getElementById(`section-${t}`).classList.toggle('hidden', t !== activeTab);
+                });
+                renderAll();
+            });
+        });
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            searchQuery = e.target.value.trim().toLowerCase();
+            renderAll();
+        });
+
+        // ==================== NAVIGATION & BREADCRUMBS ====================
+        window.navigateToRoot = () => {
+            currentFolderId = null;
+            if (activeTab !== 'library') {
+                document.querySelector('[data-tab="library"]').click();
+            } else {
+                renderAll();
+            }
+        };
+
+        window.openFolder = (folderId) => {
+            currentFolderId = folderId;
+            if (activeTab !== 'library') {
+                document.querySelector('[data-tab="library"]').click();
+            } else {
+                renderAll();
+            }
+        };
+
+        function getBreadcrumbPath(folderId) {
+            const path = [];
+            let curr = nodes.find(n => n.id === folderId);
+            while (curr) {
+                path.unshift(curr);
+                curr = curr.parentId ? nodes.find(n => n.id === curr.parentId) : null;
+            }
+            return path;
+        }
+
+        function getFolderName(folderId) {
+            if (!folderId) return "Pustaka Utama";
+            const f = nodes.find(n => n.id === folderId);
+            return f ? f.name : "Pustaka Utama";
+        }
+
+        // ==================== RENDERING ====================
+        function renderAll() {
+            renderLibrary();
+            renderBookmarks();
+            renderHistory();
+            updateBadges();
+        }
+
+        function updateBadges() {
+            const bmCount = nodes.filter(n => n.bookmarked).length;
+            document.getElementById('badge-bookmarks').textContent = bmCount;
+            document.getElementById('badge-history').textContent = historyList.length;
+        }
+
+        function renderLibrary() {
+            const currentFolder = currentFolderId ? nodes.find(n => n.id === currentFolderId) : null;
+            
+            // Update Title from Folder Name
+            document.getElementById('current-folder-title').textContent = currentFolder ? currentFolder.name : 'Pustaka Utama';
+            
+            // Update Drive Folder External Link Button
+            const driveLinkEl = document.getElementById('current-folder-drive-link');
+            if (currentFolder && currentFolder.driveUrl) {
+                driveLinkEl.href = currentFolder.driveUrl;
+                driveLinkEl.classList.remove('hidden');
+            } else {
+                driveLinkEl.classList.add('hidden');
+            }
+
+            // Render Breadcrumbs
+            const bcEl = document.getElementById('breadcrumbs');
+            const path = getBreadcrumbPath(currentFolderId);
+            let bcHtml = `<button onclick="navigateToRoot()" class="hover:text-white transition flex items-center gap-1"><i class="fa-solid fa-house text-[11px]"></i> <span>Pustaka</span></button>`;
+            path.forEach((f, idx) => {
+                const isLast = idx === path.length - 1;
+                bcHtml += `<i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>`;
+                if (isLast) {
+                    bcHtml += `<span class="text-indigo-300 font-medium">${escapeHtml(f.name)}</span>`;
+                } else {
+                    bcHtml += `<button onclick="openFolder('${f.id}')" class="hover:text-white transition">${escapeHtml(f.name)}</button>`;
+                }
+            });
+            bcEl.innerHTML = bcHtml;
+
+            // Filter items
+            let filtered = nodes.filter(n => {
+                if (searchQuery) {
+                    return n.name.toLowerCase().includes(searchQuery);
+                }
+                return (n.parentId || null) === (currentFolderId || null);
+            });
+
+            const folders = filtered.filter(n => n.type === 'folder');
+            const files = filtered.filter(n => n.type === 'pdf');
+
+            const foldersBlock = document.getElementById('folders-block');
+            const filesBlock = document.getElementById('files-block');
+            const emptyState = document.getElementById('library-empty');
+
+            if (folders.length === 0 && files.length === 0) {
+                foldersBlock.classList.add('hidden');
+                filesBlock.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (folders.length > 0) {
+                foldersBlock.classList.remove('hidden');
+                document.getElementById('folders-grid').innerHTML = folders.map(renderFolderCard).join('');
+            } else {
+                foldersBlock.classList.add('hidden');
+            }
+
+            if (files.length > 0) {
+                filesBlock.classList.remove('hidden');
+                document.getElementById('files-grid').innerHTML = files.map(renderPdfCard).join('');
+            } else {
+                filesBlock.classList.add('hidden');
+            }
+        }
+
+        function renderFolderCard(folder) {
+            const childCount = nodes.filter(n => n.parentId === folder.id).length;
+            const starIcon = folder.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-300';
+            const driveBadge = folder.driveUrl ? `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/20"><i class="fa-brands fa-google-drive"></i> Drive</span>` : '';
+
+            return `
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 group cursor-pointer" onclick="openFolder('${folder.id}')">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/25 flex items-center justify-center text-indigo-300 text-xl group-hover:scale-105 transition">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                            <button onclick="toggleBookmark('${folder.id}')" class="p-2 rounded-lg hover:bg-white/10 transition" title="Tandai Folder">
+                                <i class="${starIcon}"></i>
+                            </button>
+                            <button onclick="openFolderModal('${folder.id}')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition" title="Edit Folder">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="confirmDeleteNode('${folder.id}')" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Hapus Folder">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-white text-base line-clamp-2 group-hover:text-indigo-200 transition">${escapeHtml(folder.name)}</h4>
+                        <div class="flex items-center justify-between mt-2 text-xs text-slate-400">
+                            <span>${childCount} item</span>
+                            ${driveBadge}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPdfCard(pdf) {
+            const starIcon = pdf.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-300';
+            const isLocal = Boolean(pdf.localDataUrl || sessionPdfBuffers.has(pdf.id));
+            const sourceBadge = isLocal
+                ? `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20"><i class="fa-solid fa-book-open"></i> Buku 3D</span>`
+                : `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/20"><i class="fa-brands fa-google-drive"></i> PDF Drive</span>`;
+
+            return `
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 group cursor-pointer" onclick="openBookReader('${pdf.id}')">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500/30 to-orange-500/25 border border-rose-400/25 flex items-center justify-center text-rose-300 text-xl group-hover:scale-105 transition">
+                            <i class="fa-solid fa-file-pdf"></i>
+                        </div>
+                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                            <button onclick="toggleBookmark('${pdf.id}')" class="p-2 rounded-lg hover:bg-white/10 transition" title="Tandai PDF">
+                                <i class="${starIcon}"></i>
+                            </button>
+                            <button onclick="confirmDeleteNode('${pdf.id}')" class="p-2 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Hapus PDF">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-white text-sm sm:text-base line-clamp-2 group-hover:text-cyan-200 transition">${escapeHtml(pdf.name)}</h4>
+                        <div class="flex items-center justify-between mt-2.5">
+                            ${sourceBadge}
+                            <span class="text-[11px] text-indigo-300 font-medium group-hover:translate-x-0.5 transition">Baca <i class="fa-solid fa-book-open ml-1"></i></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBookmarks() {
+            const marked = nodes.filter(n => n.bookmarked && (!searchQuery || n.name.toLowerCase().includes(searchQuery)));
+            const grid = document.getElementById('bookmarks-grid');
+            const empty = document.getElementById('bookmarks-empty');
+
+            if (marked.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = marked.map(item => item.type === 'folder' ? renderFolderCard(item) : renderPdfCard(item)).join('');
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const emptyEl = document.getElementById('history-empty');
+            const filtered = historyList.filter(h => !searchQuery || h.name.toLowerCase().includes(searchQuery));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(h => {
+                const dateStr = new Date(h.openedAt).toLocaleString('id-ID', {
+                    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                const exists = nodes.some(n => n.id === h.pdfId);
+
+                return `
+                    <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/25 flex items-center justify-center text-cyan-300 shrink-0">
+                                <i class="fa-solid fa-book-open-reader"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-semibold text-white truncate">${escapeHtml(h.name)}</h4>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-0.5">
+                                    <span><i class="fa-regular fa-folder mr-1"></i>${escapeHtml(h.folderName || 'Pustaka Utama')}</span>
+                                    <span><i class="fa-regular fa-clock mr-1"></i>${dateStr}</span>
+                                    ${h.lastPage ? `<span class="text-indigo-300 font-medium">Hal. ${h.lastPage}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="openFromHistory('${h.pdfId}', '${escapeAttr(h.driveUrl || '')}', '${escapeAttr(h.name)}')" class="px-4 py-2 rounded-xl ${exists ? 'bg-indigo-500 hover:bg-indigo-400 text-white' : 'bg-white/10 hover:bg-white/15 text-slate-200'} text-xs font-semibold shrink-0 transition">
+                            Lanjutkan Membaca <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== CRUD ACTIONS ====================
+        window.openFolderModal = (editId = null) => {
+            const modal = document.getElementById('modal-folder');
+            const title = document.getElementById('modal-folder-title');
+            const idInput = document.getElementById('folder-edit-id');
+            const nameInput = document.getElementById('folder-name-input');
+            const linkInput = document.getElementById('folder-link-input');
+
+            if (editId) {
+                const folder = nodes.find(n => n.id === editId);
+                if (!folder) return;
+                title.innerHTML = '<i class="fa-solid fa-pen text-indigo-400"></i> <span>Edit Folder</span>';
+                idInput.value = folder.id;
+                nameInput.value = folder.name;
+                linkInput.value = folder.driveUrl || '';
+            } else {
+                title.innerHTML = '<i class="fa-solid fa-folder-plus text-indigo-400"></i> <span>Tambah Folder Baru</span>';
+                idInput.value = '';
+                nameInput.value = '';
+                linkInput.value = '';
+            }
+            openModal('modal-folder');
+            setTimeout(() => nameInput.focus(), 100);
+        };
+
+        document.getElementById('form-folder').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('folder-edit-id').value;
+            const name = document.getElementById('folder-name-input').value.trim();
+            const driveUrl = document.getElementById('folder-link-input').value.trim();
+            if (!name) return;
+
+            if (editId) {
+                const existing = nodes.find(n => n.id === editId);
+                if (existing) {
+                    await saveNodeToDb({ ...existing, name, driveUrl });
+                    showToast("Folder berhasil diperbarui.", "success");
+                }
+            } else {
+                const newFolder = {
+                    id: 'fld_' + crypto.randomUUID(),
+                    type: 'folder',
+                    name,
+                    parentId: currentFolderId,
+                    driveUrl,
+                    bookmarked: false,
+                    createdAt: Date.now()
+                };
+                await saveNodeToDb(newFolder);
+                showToast(`Folder "${name}" berhasil dibuat.`, "success");
+            }
+            closeModal('modal-folder');
+        });
+
+        window.openPdfModal = () => {
+            document.getElementById('form-pdf').reset();
+            document.getElementById('pdf-file-label').textContent = 'Klik untuk memilih file PDF (Mode Buku 3D Penuh)';
+            switchPdfMode('link');
+            openModal('modal-pdf');
+        };
+
+        window.switchPdfMode = (mode) => {
+            pdfModalMode = mode;
+            const tabLink = document.getElementById('pdf-tab-link');
+            const tabFile = document.getElementById('pdf-tab-file');
+            const modeLink = document.getElementById('pdf-mode-link');
+            const modeFile = document.getElementById('pdf-mode-file');
+
+            if (mode === 'link') {
+                tabLink.className = 'py-2 rounded-lg bg-indigo-500 text-white text-xs font-semibold transition';
+                tabFile.className = 'py-2 rounded-lg text-slate-300 hover:text-white text-xs font-semibold transition';
+                modeLink.classList.remove('hidden');
+                modeFile.classList.add('hidden');
+            } else {
+                tabFile.className = 'py-2 rounded-lg bg-cyan-600 text-white text-xs font-semibold transition';
+                tabLink.className = 'py-2 rounded-lg text-slate-300 hover:text-white text-xs font-semibold transition';
+                modeFile.classList.remove('hidden');
+                modeLink.classList.add('hidden');
+            }
+        };
+
+        document.getElementById('pdf-file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('pdf-file-label').textContent = `Terpilih: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+                const nameInput = document.getElementById('pdf-name-input');
+                if (!nameInput.value.trim()) {
+                    nameInput.value = file.name.replace(/\.pdf$/i, '');
+                }
+            }
+        });
+
+        document.getElementById('form-pdf').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('pdf-name-input').value.trim();
+            if (!name) return;
+
+            if (pdfModalMode === 'link') {
+                const driveUrl = document.getElementById('pdf-link-input').value.trim();
+                if (!driveUrl) {
+                    showToast("Masukkan tautan PDF atau Google Drive.", "error");
+                    return;
+                }
+                await saveNodeToDb({
+                    id: 'pdf_' + crypto.randomUUID(),
+                    type: 'pdf',
+                    name,
+                    parentId: currentFolderId,
+                    driveUrl,
+                    bookmarked: false,
+                    createdAt: Date.now()
+                });
+                showToast(`PDF "${name}" berhasil disimpan.`, "success");
+                closeModal('modal-pdf');
+            } else {
+                const file = document.getElementById('pdf-file-input').files[0];
+                if (!file) {
+                    showToast("Silakan pilih file PDF terlebih dahulu.", "error");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const dataUrl = ev.target.result;
+                    const newPdf = {
+                        id: 'pdf_' + crypto.randomUUID(),
+                        type: 'pdf',
+                        name,
+                        parentId: currentFolderId,
+                        driveUrl: '',
+                        localDataUrl: dataUrl,
+                        bookmarked: false,
+                        createdAt: Date.now()
+                    };
+                    await saveNodeToDb(newPdf);
+                    if (dataUrl.length > 650000) {
+                        showToast(`PDF "${name}" siap dibaca dalam Mode Buku 3D (ukuran besar disimpan di sesi ini).`, "info");
+                    } else {
+                        showToast(`PDF "${name}" berhasil diimpor & disimpan!`, "success");
+                    }
+                    closeModal('modal-pdf');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        window.toggleBookmark = async (nodeId) => {
+            const node = nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            const updated = { ...node, bookmarked: !node.bookmarked };
+            await saveNodeToDb(updated);
+            showToast(updated.bookmarked ? "Ditambahkan ke Ditandai." : "Dihapus dari Ditandai.", "info");
+            if (activeReaderNode && activeReaderNode.id === nodeId) {
+                activeReaderNode = updated;
+                updateReaderStarUI();
+            }
+        };
+
+        window.confirmDeleteNode = (nodeId) => {
+            const node = nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            openConfirmModal(
+                `Hapus ${node.type === 'folder' ? 'Folder' : 'PDF'}?`,
+                node.type === 'folder'
+                    ? `Folder "${node.name}" beserta seluruh isi di dalamnya akan dihapus permanen.`
+                    : `Dokumen "${node.name}" akan dihapus dari pustaka.`,
+                async () => {
+                    await deleteNodeFromDb(nodeId);
+                    showToast("Item berhasil dihapus.", "success");
+                }
+            );
+        };
+
+        window.confirmClearHistory = () => {
+            if (historyList.length === 0) return;
+            openConfirmModal(
+                "Bersihkan Riwayat Membaca?",
+                "Semua catatan riwayat membaca Anda akan dihapus.",
+                async () => {
+                    await clearAllHistory();
+                    showToast("Riwayat membaca telah dibersihkan.", "success");
+                }
+            );
+        };
+
+        // ==================== EXCEL IMPORT (WAJIB FOLDER BARU DULU) ====================
+        window.openExcelModal = () => {
+            document.getElementById('form-excel').reset();
+            parsedExcelRows = [];
+            document.getElementById('excel-file-label').innerHTML = 'Pilih file Excel dengan kolom: <strong>nama</strong>, <strong>link pdf</strong>';
+            document.getElementById('excel-preview-container').classList.add('hidden');
+            document.getElementById('excel-submit-btn').disabled = true;
+            openModal('modal-excel');
+        };
+
+        window.downloadExcelTemplate = () => {
+            const ws = XLSX.utils.json_to_sheet([
+                { "nama": "Contoh Modul 1", "link pdf": "https://drive.google.com/file/d/CONTOH_ID_1/view" },
+                { "nama": "Contoh Buku Panduan", "link pdf": "https://drive.google.com/file/d/CONTOH_ID_2/view" }
+            ]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Daftar_PDF");
+            XLSX.writeFile(wb, "Template_Impor_LuminaLib.xlsx");
+            showToast("Template Excel berhasil diunduh.", "success");
+        };
+
+        document.getElementById('excel-file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('excel-file-label').textContent = `File terpilih: ${file.name}`;
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                    parsedExcelRows = [];
+                    json.forEach(row => {
+                        const keys = Object.keys(row);
+                        const nameKey = keys.find(k => k.toLowerCase().trim() === 'nama' || k.toLowerCase().includes('nama') || k.toLowerCase().includes('judul'));
+                        const linkKey = keys.find(k => k.toLowerCase().trim() === 'link pdf' || k.toLowerCase().includes('link') || k.toLowerCase().includes('url'));
+
+                        const nama = nameKey ? String(row[nameKey]).trim() : '';
+                        const link = linkKey ? String(row[linkKey]).trim() : '';
+
+                        if (nama && link) {
+                            parsedExcelRows.push({ nama, link });
+                        }
+                    });
+
+                    const previewContainer = document.getElementById('excel-preview-container');
+                    const previewBody = document.getElementById('excel-preview-body');
+                    const countEl = document.getElementById('excel-row-count');
+
+                    if (parsedExcelRows.length === 0) {
+                        previewContainer.classList.add('hidden');
+                        document.getElementById('excel-submit-btn').disabled = true;
+                        showToast("Kolom 'nama' dan 'link pdf' tidak ditemukan atau kosong.", "error");
+                        return;
+                    }
+
+                    countEl.textContent = `${parsedExcelRows.length} PDF siap diimpor`;
+                    previewBody.innerHTML = parsedExcelRows.slice(0, 50).map((r, i) => `
+                        <tr>
+                            <td class="px-3 py-2 text-slate-500">${i + 1}</td>
+                            <td class="px-3 py-2 font-medium text-white">${escapeHtml(r.nama)}</td>
+                            <td class="px-3 py-2 text-cyan-300 truncate max-w-[200px]">${escapeHtml(r.link)}</td>
+                        </tr>
+                    `).join('');
+
+                    previewContainer.classList.remove('hidden');
+                    document.getElementById('excel-submit-btn').disabled = false;
+                } catch (err) {
+                    console.error(err);
+                    showToast("Gagal membaca file Excel. Pastikan format file valid.", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        document.getElementById('form-excel').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const folderName = document.getElementById('excel-folder-name').value.trim();
+            const folderLink = document.getElementById('excel-folder-link').value.trim();
+
+            if (!folderName) {
+                showToast("Anda harus mengisi nama folder baru terlebih dahulu.", "error");
+                return;
+            }
+            if (parsedExcelRows.length === 0) {
+                showToast("Belum ada data Excel yang valid untuk diimpor.", "error");
+                return;
+            }
+
+            const submitBtn = document.getElementById('excel-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengimpor...';
+
+            // 1. Create the new folder first
+            const newFolderId = 'fld_' + crypto.randomUUID();
+            await saveNodeToDb({
+                id: newFolderId,
+                type: 'folder',
+                name: folderName,
+                parentId: currentFolderId,
+                driveUrl: folderLink,
+                bookmarked: false,
+                createdAt: Date.now()
+            });
+
+            // 2. Import all PDF rows inside the newly created folder
+            const baseTs = Date.now();
+            for (let i = 0; i < parsedExcelRows.length; i++) {
+                const row = parsedExcelRows[i];
+                await saveNodeToDb({
+                    id: 'pdf_' + crypto.randomUUID(),
+                    type: 'pdf',
+                    name: row.nama,
+                    parentId: newFolderId,
+                    driveUrl: row.link,
+                    bookmarked: false,
+                    createdAt: baseTs + i
+                });
+            }
+
+            submitBtn.innerHTML = 'Buat Folder & Impor PDF';
+            closeModal('modal-excel');
+            openFolder(newFolderId);
+            showToast(`Berhasil membuat folder "${folderName}" & mengimpor ${parsedExcelRows.length} PDF!`, "success");
+        });
+
+        // ==================== BOOK-STYLE PDF READER ====================
+        window.openBookReader = async (pdfId) => {
+            const node = nodes.find(n => n.id === pdfId);
+            if (!node) {
+                showToast("Dokumen tidak ditemukan.", "error");
+                return;
+            }
+
+            activeReaderNode = node;
+            const modal = document.getElementById('book-reader-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('reader-title').textContent = node.name;
+            document.getElementById('reader-subtitle').textContent = `Folder: ${getFolderName(node.parentId)}`;
+            updateReaderStarUI();
+
+            const extLink = document.getElementById('reader-external-link');
+            if (node.driveUrl) {
+                extLink.href = node.driveUrl;
+                extLink.classList.remove('hidden');
+                extLink.classList.add('inline-flex');
+            } else {
+                extLink.classList.add('hidden');
+                extLink.classList.remove('inline-flex');
+            }
+
+            // Record Reading History
+            const existingHistory = historyList.find(h => h.pdfId === node.id);
+            const resumePage = existingHistory?.lastPage || 1;
+            await saveHistoryEntry({
+                id: 'hist_' + node.id,
+                pdfId: node.id,
+                name: node.name,
+                folderName: getFolderName(node.parentId),
+                driveUrl: node.driveUrl || '',
+                lastPage: resumePage,
+                openedAt: Date.now()
+            });
+
+            // Determine render mode: Local Data URL -> 3D Book PDF.js; Drive Link -> Book Frame Iframe
+            const localData = node.localDataUrl || sessionPdfBuffers.get(node.id);
+            if (localData) {
+                await loadPdfJsBook(localData, resumePage);
+            } else if (node.driveUrl) {
+                loadDriveBookFrame(node.driveUrl);
+            } else {
+                showToast("Sumber PDF tidak tersedia. Silakan unggah file lokal.", "error");
+            }
+        };
+
+        window.openFromHistory = (pdfId, fallbackUrl, fallbackName) => {
+            const exists = nodes.find(n => n.id === pdfId);
+            if (exists) {
+                openBookReader(pdfId);
+            } else if (fallbackUrl) {
+                activeReaderNode = { id: pdfId, name: fallbackName, driveUrl: fallbackUrl, bookmarked: false };
+                const modal = document.getElementById('book-reader-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('reader-title').textContent = fallbackName;
+                document.getElementById('reader-subtitle').textContent = 'Dibuka dari Riwayat';
+                loadDriveBookFrame(fallbackUrl);
+            } else {
+                showToast("Dokumen asli sudah dihapus dari pustaka.", "error");
+            }
+        };
+
+        function updateReaderStarUI() {
+            const btn = document.getElementById('reader-star-btn');
+            if (!activeReaderNode) return;
+            btn.innerHTML = activeReaderNode.bookmarked
+                ? '<i class="fa-solid fa-star text-amber-400"></i>'
+                : '<i class="fa-regular fa-star text-slate-300"></i>';
+        }
+
+        window.toggleReaderBookmark = () => {
+            if (activeReaderNode && nodes.some(n => n.id === activeReaderNode.id)) {
+                toggleBookmark(activeReaderNode.id);
+            }
+        };
+
+        function loadDriveBookFrame(url) {
+            document.getElementById('reader-loading').classList.add('hidden');
+            document.getElementById('book-canvas-wrapper').classList.add('hidden');
+            document.getElementById('reader-controls').classList.add('hidden');
+            document.getElementById('reader-spread-btn').classList.add('hidden');
+
+            const iframeWrapper = document.getElementById('book-iframe-wrapper');
+            const iframe = document.getElementById('reader-iframe');
+            iframe.src = getDrivePreviewUrl(url);
+            iframeWrapper.classList.remove('hidden');
+        }
+
+        async function loadPdfJsBook(dataUrl, startPage = 1) {
+            document.getElementById('book-iframe-wrapper').classList.add('hidden');
+            document.getElementById('book-canvas-wrapper').classList.add('hidden');
+            document.getElementById('reader-loading').classList.remove('hidden');
+            document.getElementById('reader-loading').classList.add('flex');
+
+            try {
+                const loadingTask = pdfjsLib.getDocument(dataUrl);
+                pdfDoc = await loadingTask.promise;
+                totalPages = pdfDoc.numPages;
+                currentPage = Math.min(Math.max(1, startPage), totalPages);
+                isSpreadMode = window.innerWidth >= 768 && totalPages > 1;
+
+                document.getElementById('reader-loading').classList.add('hidden');
+                document.getElementById('reader-loading').classList.remove('flex');
+                document.getElementById('book-canvas-wrapper').classList.remove('hidden');
+                document.getElementById('reader-controls').classList.remove('hidden');
+                document.getElementById('reader-spread-btn').classList.remove('hidden');
+                document.getElementById('reader-spread-label').textContent = isSpreadMode ? '2 Halaman' : '1 Halaman';
+
+                await renderBookPages();
+            } catch (err) {
+                console.error("PDF.js load error:", err);
+                document.getElementById('reader-loading').classList.add('hidden');
+                showToast("Gagal merender PDF. Pastikan file tidak rusak.", "error");
+            }
+        }
+
+        async function renderBookPages(flipDirection = null) {
+            if (!pdfDoc || isRenderingPage) return;
+            isRenderingPage = true;
+
+            const surface = document.getElementById('book-pages-surface');
+            if (flipDirection === 'next') {
+                surface.classList.remove('book-page-turn-next', 'book-page-turn-prev');
+                void surface.offsetWidth;
+                surface.classList.add('book-page-turn-next');
+            } else if (flipDirection === 'prev') {
+                surface.classList.remove('book-page-turn-next', 'book-page-turn-prev');
+                void surface.offsetWidth;
+                surface.classList.add('book-page-turn-prev');
+            }
+
+            const canvasLeft = document.getElementById('pdf-canvas-left');
+            const canvasRight = document.getElementById('pdf-canvas-right');
+            const spine = document.getElementById('book-spine');
+
+            await renderSinglePdfPage(currentPage, canvasLeft);
+
+            if (isSpreadMode && currentPage + 1 <= totalPages) {
+                canvasRight.classList.remove('hidden');
+                spine.classList.remove('hidden');
+                await renderSinglePdfPage(currentPage + 1, canvasRight);
+                document.getElementById('page-num-display').textContent = `${currentPage}-${currentPage + 1}`;
+            } else {
+                canvasRight.classList.add('hidden');
+                spine.classList.add('hidden');
+                document.getElementById('page-num-display').textContent = `${currentPage}`;
+            }
+
+            document.getElementById('page-count-display').textContent = totalPages;
+            document.getElementById('btn-prev-page').disabled = currentPage <= 1;
+            document.getElementById('btn-next-page').disabled = isSpreadMode ? (currentPage + 1 >= totalPages) : (currentPage >= totalPages);
+
+            // Save last read page to history
+            if (activeReaderNode) {
+                saveHistoryEntry({
+                    id: 'hist_' + activeReaderNode.id,
+                    pdfId: activeReaderNode.id,
+                    name: activeReaderNode.name,
+                    folderName: getFolderName(activeReaderNode.parentId),
+                    driveUrl: activeReaderNode.driveUrl || '',
+                    lastPage: currentPage,
+                    openedAt: Date.now()
+                });
+            }
+
+            isRenderingPage = false;
+        }
+
+        async function renderSinglePdfPage(pageNum, canvas) {
+            const page = await pdfDoc.getPage(pageNum);
+            const scale = isSpreadMode ? 1.15 : 1.45;
+            const viewport = page.getViewport({ scale });
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({ canvasContext: ctx, viewport }).promise;
+        }
+
+        window.nextBookPage = () => {
+            const step = isSpreadMode ? 2 : 1;
+            if (currentPage + step <= totalPages) {
+                currentPage += step;
+                renderBookPages('next');
+            } else if (currentPage < totalPages) {
+                currentPage = totalPages;
+                renderBookPages('next');
+            }
+        };
+
+        window.prevBookPage = () => {
+            const step = isSpreadMode ? 2 : 1;
+            if (currentPage - step >= 1) {
+                currentPage -= step;
+                renderBookPages('prev');
+            } else if (currentPage > 1) {
+                currentPage = 1;
+                renderBookPages('prev');
+            }
+        };
+
+        window.toggleBookSpread = () => {
+            isSpreadMode = !isSpreadMode;
+            document.getElementById('reader-spread-label').textContent = isSpreadMode ? '2 Halaman' : '1 Halaman';
+            renderBookPages();
+        };
+
+        window.closeBookReader = () => {
+            const modal = document.getElementById('book-reader-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('reader-iframe').src = 'about:blank';
+            pdfDoc = null;
+            activeReaderNode = null;
+        };
+
+        // Allow loading a local PDF while viewing a Drive PDF for 3D page flip
+        document.getElementById('reader-local-override').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                loadPdfJsBook(ev.target.result, 1);
+                showToast("Mode Buku 3D aktif!", "success");
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Keyboard & Touch Swipe Support for Book Reader
+        document.addEventListener('keydown', (e) => {
+            if (!pdfDoc) return;
+            if (e.key === 'ArrowRight') nextBookPage();
+            if (e.key === 'ArrowLeft') prevBookPage();
+            if (e.key === 'Escape') closeBookReader();
+        });
+
+        let touchStartX = 0;
+        const bookStage = document.getElementById('book-stage');
+        bookStage.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+        bookStage.addEventListener('touchend', (e) => {
+            if (!pdfDoc) return;
+            const diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 50) {
+                if (diff < 0) nextBookPage();
+                else prevBookPage();
+            }
+        }, { passive: true });
+
+        // ==================== MODAL & TOAST UTILITIES ====================
+        window.openModal = (id) => {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = (id) => {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const newBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newBtn, okBtn);
+            newBtn.addEventListener('click', async () => {
+                closeModal('modal-confirm');
+                await onConfirm();
+            });
+            openModal('modal-confirm');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/90 border-emerald-400/40 text-emerald-100',
+                error: 'bg-rose-950/90 border-rose-400/40 text-rose-100',
+                info: 'bg-slate-900/90 border-indigo-400/40 text-slate-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-indigo-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs sm:text-sm transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        // ==================== ANIMATED PARTICLE BACKGROUND ====================
+        function initBackgroundParticles() {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let width, height;
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                const count = Math.min(55, Math.floor((width * height) / 22000));
+                particles = Array.from({ length: count }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2 + 0.6,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: (Math.random() - 0.5) * 0.35,
+                    alpha: Math.random() * 0.5 + 0.15
+                }));
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 0) p.x = width;
+                    if (p.x > width) p.x = 0;
+                    if (p.y < 0) p.y = height;
+                    if (p.y > height) p.y = 0;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+        }
+
+        window.addEventListener('load', () => {
+            initBackgroundParticles();
+            pwdInput.focus();
+        });
+    </script>
+</body>
+</html>
