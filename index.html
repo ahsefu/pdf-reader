@@ -342,6 +342,10 @@
 
                 <!-- Right Controls -->
                 <div class="order-2 sm:order-3 flex items-center gap-2">
+                    <button id="db-sync-btn" onclick="openDbSyncModal()" title="Sinkronisasi Database Google Sheets" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-database"></i>
+                        <span class="hidden md:inline">Database</span>
+                    </button>
                     <button id="theme-cycle-btn" title="Ganti Tema" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 transition">
                         <i class="fa-solid fa-palette"></i>
                     </button>
@@ -694,6 +698,71 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: DATABASE GOOGLE SHEETS SYNC ================= -->
+    <div id="modal-db-sync" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-table text-emerald-400"></i>
+                    <span>Database Google Sheets</span>
+                </h3>
+                <button onclick="closeModal('modal-db-sync')" class="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 space-y-2.5 text-xs text-slate-200">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-emerald-300">Spreadsheet Terhubung</span>
+                    <a href="https://docs.google.com/spreadsheets/d/1Jpj-0t4Ud9U4DKdxdqtmFwAESqzS_cklC-pOU-JWbDk/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:text-cyan-200 underline flex items-center gap-1">
+                        <span>Buka Sheet</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                    Semua data folder, PDF, tanda favorit, dan riwayat membaca disimpan secara otomatis dengan perlindungan keamanan penuh di perangkat Anda serta disinkronkan dengan Google Sheets tujuan.
+                </p>
+                <button type="button" onclick="manualSyncSheet()" id="btn-manual-sync" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Tarik & Sinkronkan Data dari Google Sheets</span>
+                </button>
+            </div>
+
+            <form id="form-db-endpoint" class="space-y-3">
+                <div>
+                    <label for="sheet-webapp-url" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        URL Web App Google Apps Script (Untuk Simpan 2-Arah ke Sheet)
+                    </label>
+                    <input type="url" id="sheet-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/15 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Agar aplikasi dapat menulis & menghapus data langsung ke Google Sheets di atas, tempelkan URL Web App dari Apps Script spreadsheet tersebut.
+                    </p>
+                </div>
+
+                <details class="rounded-xl bg-white/5 border border-white/10 p-3 text-xs text-slate-300">
+                    <summary class="cursor-pointer font-medium text-indigo-300 select-none">
+                        Cara mengaktifkan simpan otomatis ke Google Sheets (Klik untuk panduan)
+                    </summary>
+                    <ol class="list-decimal list-inside space-y-1.5 mt-2.5 text-[11px] text-slate-300">
+                        <li>Buka Google Sheets Anda, lalu klik menu <strong>Ekstensi &rarr; Apps Script</strong>.</li>
+                        <li>Hapus isi editor, lalu tempel skrip penghubung yang dapat Anda salin di bawah.</li>
+                        <li>Klik <strong>Terapkan (Deploy) &rarr; Deployment baru &rarr; Aplikasi web</strong>.</li>
+                        <li>Atur akses ke <strong>Siapa saja (Anyone)</strong>, lalu salin URL Web App ke kolom di atas.</li>
+                    </ol>
+                    <button type="button" onclick="copyAppsScriptCode()" class="mt-3 w-full py-2 px-3 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 font-medium flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Salin Skrip Penghubung Apps Script</span>
+                    </button>
+                </details>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeModal('modal-db-sync')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs sm:text-sm font-medium">Tutup</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-semibold">Simpan Pengaturan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ================= BOOK-STYLE PDF READER MODAL ================= -->
     <div id="book-reader-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950/95 backdrop-blur-xl">
         
@@ -757,7 +826,7 @@
                     <iframe id="reader-iframe" class="w-full h-full border-0" allow="autoplay" allowfullscreen></iframe>
                 </div>
                 <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-amber-200/80">
-                    <span><i class="fa-solid fa-book-open mr-1.5"></i> Tampilan Buku Google Drive — Geser untuk membaca halaman</span>
+                    <span><i class="fa-solid fa-book-open mr-1.5"></i> Tampilan Buku Google Drive — Pastikan akses berbagi Drive aktif jika pratinjau tidak muncul</span>
                     <label class="cursor-pointer text-cyan-300 hover:text-cyan-200 underline flex items-center gap-1.5">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                         <span>Buka file PDF lokal untuk efek lipat halaman 3D</span>
@@ -791,9 +860,9 @@
 
     <!-- ================= APPLICATION LOGIC (FIREBASE + TRANSPARENT ENCRYPTION + UI) ================= -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Configure PDF.js worker
         if (window.pdfjsLib) {
@@ -875,8 +944,316 @@
             }
         }
 
+        // ==================== ENCRYPTED INDEXEDDB MIRROR (RELIABLE RE-OPENING) ====================
+        const IDB_NAME = 'LuminaLibVaultDB';
+        const IDB_VERSION = 2;
+        let idbPromise = null;
+
+        function openVaultIdb() {
+            if (idbPromise) return idbPromise;
+            idbPromise = new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains('vault_nodes')) {
+                        idb.createObjectStore('vault_nodes', { keyPath: 'id' });
+                    }
+                    if (!idb.objectStoreNames.contains('vault_history')) {
+                        idb.createObjectStore('vault_history', { keyPath: 'id' });
+                    }
+                    if (!idb.objectStoreNames.contains('vault_chunks')) {
+                        idb.createObjectStore('vault_chunks', { keyPath: 'id' });
+                    }
+                    if (!idb.objectStoreNames.contains('vault_meta')) {
+                        idb.createObjectStore('vault_meta', { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            return idbPromise;
+        }
+        // ==================== GOOGLE SHEETS DATABASE CONFIGURATION ====================
+        const GOOGLE_SHEET_ID = '1Jpj-0t4Ud9U4DKdxdqtmFwAESqzS_cklC-pOU-JWbDk';
+        const GOOGLE_SHEET_GVIZ_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json`;
+        let sheetWebAppUrl = '';
+
+        async function loadDbSettings() {
+            const meta = await idbGet('vault_meta', 'sheet_config');
+            if (meta && meta.blob) {
+                const dec = await unprotectPayload(meta.blob);
+                if (dec && dec.webAppUrl) {
+                    sheetWebAppUrl = dec.webAppUrl;
+                }
+            }
+        }
+
+        async function saveDbSettings(url) {
+            sheetWebAppUrl = (url || '').trim();
+            const blob = await protectPayload({ webAppUrl: sheetWebAppUrl });
+            if (blob) {
+                await idbPut('vault_meta', { id: 'sheet_config', blob, ts: Date.now() });
+            }
+        }
+
+        async function pushToGoogleSheet(action, store, record) {
+            if (!sheetWebAppUrl) return false;
+            try {
+                const res = await fetch(sheetWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action,
+                        store,
+                        id: record.id,
+                        blob: record.blob || '',
+                        ts: record.ts || Date.now()
+                    })
+                });
+                return res.ok;
+            } catch (err) {
+                console.warn('Google Sheets write sync warning:', err);
+                return false;
+            }
+        }
+
+        async function syncFromGoogleSheet(showFeedback = false) {
+            if (!cryptoKey) return;
+            try {
+                let importedCount = 0;
+
+                // 1. If Apps Script Web App URL is configured, pull encrypted records directly
+                if (sheetWebAppUrl) {
+                    const res = await fetch(`${sheetWebAppUrl}?action=read`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data.nodes)) {
+                            for (const row of data.nodes) {
+                                if (!row.id || !row.blob) continue;
+                                const obj = await unprotectPayload(row.blob);
+                                if (obj) {
+                                    await idbPut('vault_nodes', { id: row.id, blob: row.blob, ts: Number(row.ts) || Date.now() });
+                                    const idx = nodes.findIndex(n => n.id === row.id);
+                                    if (idx >= 0) nodes[idx] = { ...obj, id: row.id };
+                                    else { nodes.push({ ...obj, id: row.id }); importedCount++; }
+                                }
+                            }
+                        }
+                        if (Array.isArray(data.history)) {
+                            for (const row of data.history) {
+                                if (!row.id || !row.blob) continue;
+                                const obj = await unprotectPayload(row.blob);
+                                if (obj) {
+                                    await idbPut('vault_history', { id: row.id, blob: row.blob, ts: Number(row.ts) || Date.now() });
+                                    const idx = historyList.findIndex(h => h.id === row.id);
+                                    if (idx >= 0) historyList[idx] = { ...obj, id: row.id };
+                                    else historyList.push({ ...obj, id: row.id });
+                                }
+                            }
+                        }
+                        nodes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        historyList.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+                        renderAll();
+                        updateDbStatus("Google Sheets Tersinkron", "bg-emerald-400");
+                        if (showFeedback) showToast("Data berhasil disinkronkan dengan Google Sheets!", "success");
+                        return;
+                    }
+                }
+
+                // 2. Direct Read from Google Sheets (supports both encrypted vault rows & plain nama/link pdf rows)
+                const resp = await fetch(GOOGLE_SHEET_GVIZ_URL);
+                if (!resp.ok) throw new Error('Sheet tidak dapat diakses');
+                const text = await resp.text();
+                const startIdx = text.indexOf('{');
+                const endIdx = text.lastIndexOf('}');
+                if (startIdx === -1 || endIdx === -1) return;
+
+                const gviz = JSON.parse(text.slice(startIdx, endIdx + 1));
+                const cols = (gviz.table?.cols || []).map(c => (c.label || '').toLowerCase().trim());
+                const rows = gviz.table?.rows || [];
+
+                const idIdx = cols.findIndex(c => c === 'id');
+                const storeIdx = cols.findIndex(c => c === 'store' || c === 'tipe');
+                const blobIdx = cols.findIndex(c => c === 'blob' || c === 'data' || c === 'payload');
+
+                const nameIdx = cols.findIndex(c => c === 'nama' || c.includes('nama') || c.includes('judul'));
+                const linkIdx = cols.findIndex(c => c === 'link pdf' || c.includes('link') || c.includes('url'));
+                const folderIdx = cols.findIndex(c => c === 'folder' || c.includes('folder'));
+
+                for (const r of rows) {
+                    const cells = r.c || [];
+                    const getVal = (i) => (i >= 0 && cells[i] && cells[i].v != null) ? String(cells[i].v).trim() : '';
+
+                    // Case A: Encrypted Vault Row
+                    if (idIdx >= 0 && blobIdx >= 0) {
+                        const rowId = getVal(idIdx);
+                        const rowStore = getVal(storeIdx) || 'vault_nodes';
+                        const rowBlob = getVal(blobIdx);
+                        if (rowId && rowBlob) {
+                            const obj = await unprotectPayload(rowBlob);
+                            if (obj) {
+                                if (rowStore === 'vault_history') {
+                                    await idbPut('vault_history', { id: rowId, blob: rowBlob, ts: Date.now() });
+                                    const idx = historyList.findIndex(h => h.id === rowId);
+                                    if (idx >= 0) historyList[idx] = { ...obj, id: rowId };
+                                    else historyList.push({ ...obj, id: rowId });
+                                } else {
+                                    await idbPut('vault_nodes', { id: rowId, blob: rowBlob, ts: Date.now() });
+                                    const idx = nodes.findIndex(n => n.id === rowId);
+                                    if (idx >= 0) nodes[idx] = { ...obj, id: rowId };
+                                    else { nodes.push({ ...obj, id: rowId }); importedCount++; }
+                                }
+                            }
+                            continue;
+                        }
+                    }
+
+                    // Case B: Plain Spreadsheet Row (nama, link pdf, optional folder)
+                    if (nameIdx >= 0 && linkIdx >= 0) {
+                        const nama = getVal(nameIdx);
+                        const link = getVal(linkIdx);
+                        const folderName = folderIdx >= 0 ? getVal(folderIdx) : '';
+                        if (!nama || !link) continue;
+
+                        let parentId = null;
+                        if (folderName) {
+                            let targetFolder = nodes.find(n => n.type === 'folder' && n.name.toLowerCase() === folderName.toLowerCase());
+                            if (!targetFolder) {
+                                targetFolder = {
+                                    id: 'fld_sheet_' + btoa(unescape(encodeURIComponent(folderName))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16),
+                                    type: 'folder',
+                                    name: folderName,
+                                    parentId: null,
+                                    driveUrl: '',
+                                    bookmarked: false,
+                                    createdAt: Date.now()
+                                };
+                                await saveNodeToDb(targetFolder);
+                            }
+                            parentId = targetFolder.id;
+                        }
+
+                        const exists = nodes.some(n => n.type === 'pdf' && n.name === nama && n.driveUrl === link);
+                        if (!exists) {
+                            await saveNodeToDb({
+                                id: 'pdf_' + crypto.randomUUID(),
+                                type: 'pdf',
+                                name: nama,
+                                parentId,
+                                driveUrl: link,
+                                bookmarked: false,
+                                createdAt: Date.now()
+                            });
+                            importedCount++;
+                        }
+                    }
+                }
+
+                nodes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                historyList.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+                renderAll();
+                updateDbStatus("Google Sheets Terhubung", "bg-emerald-400");
+                if (showFeedback) {
+                    showToast(importedCount > 0 ? `${importedCount} data baru dimuat dari Google Sheets.` : "Data sudah paling terbaru.", "success");
+                }
+            } catch (err) {
+                console.warn('Google Sheets read sync info:', err);
+                if (showFeedback) {
+                    showToast("Pastikan akses berbagi Google Sheets aktif (Siapa saja yang memiliki link dapat melihat).", "error");
+                }
+            }
+        }
+
+        window.openDbSyncModal = () => {
+            document.getElementById('sheet-webapp-url').value = sheetWebAppUrl || '';
+            openModal('modal-db-sync');
+        };
+
+        window.manualSyncSheet = async () => {
+            const btn = document.getElementById('btn-manual-sync');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyinkronkan...</span>';
+            await syncFromGoogleSheet(true);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> <span>Tarik & Sinkronkan Data dari Google Sheets</span>';
+        };
+
+        document.getElementById('form-db-endpoint').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = document.getElementById('sheet-webapp-url').value.trim();
+            await saveDbSettings(url);
+            if (url) {
+                showToast("Pengaturan penyimpanan 2-arah Google Sheets disimpan!", "success");
+                await syncFromGoogleSheet(false);
+            } else {
+                showToast("URL Web App dihapus. Menggunakan mode baca Sheet & penyimpanan lokal aman.", "info");
+            }
+            closeModal('modal-db-sync');
+        });
+
+        window.copyAppsScriptCode = () => {
+            const scriptCode = `const SHEET_ID = '${GOOGLE_SHEET_ID}';
+
+function getOrCreateSheet(name) {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(['id', 'store', 'blob', 'ts']);
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  const sheet = getOrCreateSheet('LuminaVault');
+  const rows = sheet.getDataRange().getValues();
+  const nodes = [];
+  const history = [];
+  for (let i = 1; i < rows.length; i++) {
+    const [id, store, blob, ts] = rows[i];
+    if (!id || !blob) continue;
+    if (store === 'vault_history') history.push({ id, blob, ts });
+    else nodes.push({ id, blob, ts });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ nodes, history }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents);
+  const sheet = getOrCreateSheet('LuminaVault');
+  const rows = sheet.getDataRange().getValues();
+  let rowIndex = -1;
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === payload.id) {
+      rowIndex = i + 1;
+      break;
+    }
+  }
+  if (payload.action === 'delete') {
+    if (rowIndex > 0) sheet.deleteRow(rowIndex);
+  } else {
+    const newRow = [payload.id, payload.store || 'vault_nodes', payload.blob, payload.ts || Date.now()];
+    if (rowIndex > 0) sheet.getRange(rowIndex, 1, 1, 4).setValues([newRow]);
+    else sheet.appendRow(newRow);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+            const ta = document.createElement('textarea');
+            ta.value = scriptCode;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast("Skrip Apps Script berhasil disalin ke clipboard!", "success");
+        };
+
         // ==================== FIREBASE DATABASE STATE ====================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'luminalib-default';
+        const PDF_CHUNK_SIZE = 450000; // Safe chunk size under Firestore 1MB document limit
         let db = null;
         let auth = null;
         let currentUser = null;
@@ -906,26 +1283,29 @@
         async function initDatabase() {
             try {
                 if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateDbStatus("Mode Sesi Aktif", "bg-amber-400");
+                    updateDbStatus("Tersimpan Lokal Aman", "bg-emerald-400");
                     return false;
                 }
                 const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
+                // Prevent duplicate-app error when unlocking after locking
+                const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
 
                 // RULE 3: Authenticate FIRST before any Firestore query
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
+                if (!auth.currentUser) {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
                 }
                 currentUser = auth.currentUser;
                 updateDbStatus("Basis Data Terhubung", "bg-emerald-400");
                 return true;
             } catch (err) {
                 console.error("Database init warning:", err);
-                updateDbStatus("Mode Sesi Lokal", "bg-amber-400");
+                updateDbStatus("Tersimpan Lokal Aman", "bg-amber-400");
                 return false;
             }
         }
@@ -937,8 +1317,44 @@
             if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${dotColor}`;
         }
 
-        function subscribeToDatabase() {
+        async function loadFromEncryptedIdb() {
+            const rawNodes = await idbGetAll('vault_nodes');
+            const decryptedNodes = [];
+            for (const item of rawNodes) {
+                const obj = await unprotectPayload(item.blob);
+                if (obj) decryptedNodes.push({ ...obj, id: item.id });
+            }
+            if (decryptedNodes.length > 0) {
+                nodes = decryptedNodes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
+
+            const rawHistory = await idbGetAll('vault_history');
+            const decryptedHistory = [];
+            for (const item of rawHistory) {
+                const obj = await unprotectPayload(item.blob);
+                if (obj) decryptedHistory.push({ ...obj, id: item.id });
+            }
+            if (decryptedHistory.length > 0) {
+                historyList = decryptedHistory.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+            }
+            renderAll();
+        }
+
+        async function subscribeToDatabase() {
+            // Load locally cached encrypted data first for instant restoration
+            await loadFromEncryptedIdb();
+
             if (!db || !currentUser) return;
+
+            // Clean up any existing listeners before subscribing again
+            if (unsubscribeNodes) {
+                unsubscribeNodes();
+                unsubscribeNodes = null;
+            }
+            if (unsubscribeHistory) {
+                unsubscribeHistory();
+                unsubscribeHistory = null;
+            }
 
             // RULE 1 & RULE 2: Strict user path, simple collection query without orderBy/where
             const nodesCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes');
@@ -949,10 +1365,14 @@
                     const obj = await unprotectPayload(raw.blob);
                     if (obj) {
                         decrypted.push({ ...obj, id: docSnap.id });
+                        // Mirror latest cloud record into encrypted IndexedDB
+                        idbPut('vault_nodes', { id: docSnap.id, blob: raw.blob, ts: raw.ts || Date.now() });
                     }
                 }
-                nodes = decrypted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                renderAll();
+                if (decrypted.length > 0 || snapshot.docs.length === 0) {
+                    nodes = decrypted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    renderAll();
+                }
             }, (error) => {
                 console.error("Sync nodes error:", error);
             });
@@ -965,35 +1385,118 @@
                     const obj = await unprotectPayload(raw.blob);
                     if (obj) {
                         decrypted.push({ ...obj, id: docSnap.id });
+                        idbPut('vault_history', { id: docSnap.id, blob: raw.blob, ts: raw.ts || Date.now() });
                     }
                 }
-                historyList = decrypted.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
-                renderHistory();
-                updateBadges();
+                if (decrypted.length > 0 || snapshot.docs.length === 0) {
+                    historyList = decrypted.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+                    renderHistory();
+                    updateBadges();
+                }
             }, (error) => {
                 console.error("Sync history error:", error);
             });
         }
 
+        async function savePdfChunks(pdfId, dataUrl) {
+            const totalChunks = Math.ceil(dataUrl.length / PDF_CHUNK_SIZE);
+            for (let i = 0; i < totalChunks; i++) {
+                const chunkText = dataUrl.slice(i * PDF_CHUNK_SIZE, (i + 1) * PDF_CHUNK_SIZE);
+                const chunkId = `${pdfId}_chunk_${i}`;
+                const blob = await protectPayload({ chunk: chunkText, index: i });
+                await idbPut('vault_chunks', { id: chunkId, blob, ts: Date.now() });
+                if (db && currentUser) {
+                    const chunkRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_chunks', chunkId);
+                    await setDoc(chunkRef, { blob, ts: Date.now() });
+                }
+            }
+            return totalChunks;
+        }
+
+        async function loadPdfChunks(pdfId, chunkCount) {
+            const parts = [];
+            for (let i = 0; i < chunkCount; i++) {
+                const chunkId = `${pdfId}_chunk_${i}`;
+                let blob = null;
+
+                // Try fast local encrypted cache first
+                const cached = await idbGet('vault_chunks', chunkId);
+                if (cached && cached.blob) {
+                    blob = cached.blob;
+                } else if (db && currentUser) {
+                    // Fetch from Firestore if not in local cache
+                    const chunkRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_chunks', chunkId);
+                    const snap = await getDoc(chunkRef);
+                    if (snap.exists() && snap.data().blob) {
+                        blob = snap.data().blob;
+                        await idbPut('vault_chunks', { id: chunkId, blob, ts: Date.now() });
+                    }
+                }
+
+                if (!blob) return null;
+                const decrypted = await unprotectPayload(blob);
+                if (!decrypted || typeof decrypted.chunk !== 'string') return null;
+                parts.push(decrypted.chunk);
+            }
+            return parts.join('');
+        }
+
+        async function deletePdfChunks(pdfId, chunkCount) {
+            if (!chunkCount || chunkCount <= 0) return;
+            for (let i = 0; i < chunkCount; i++) {
+                const chunkId = `${pdfId}_chunk_${i}`;
+                await idbDelete('vault_chunks', chunkId);
+                if (db && currentUser) {
+                    try {
+                        const chunkRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_chunks', chunkId);
+                        await deleteDoc(chunkRef);
+                    } catch (err) {
+                        console.warn('Delete chunk warning:', err);
+                    }
+                }
+            }
+        }
+
         async function saveNodeToDb(node) {
+            const nodeToPersist = { ...node };
+
+            // Split large local PDFs into encrypted chunks so they can always be reopened later
+            if (nodeToPersist.localDataUrl && nodeToPersist.localDataUrl.length > PDF_CHUNK_SIZE) {
+                sessionPdfBuffers.set(node.id, nodeToPersist.localDataUrl);
+                try {
+                    const chunkCount = await savePdfChunks(node.id, nodeToPersist.localDataUrl);
+                    nodeToPersist.chunkCount = chunkCount;
+                    nodeToPersist.hasLocalPdf = true;
+                    nodeToPersist.localDataUrl = null;
+                } catch (chunkErr) {
+                    console.error("Save chunks error:", chunkErr);
+                    showToast("Gagal menyimpan sebagian data PDF besar.", "error");
+                }
+            } else if (nodeToPersist.localDataUrl) {
+                nodeToPersist.hasLocalPdf = true;
+            }
+
             // Update local state immediately for snappy UX
-            const idx = nodes.findIndex(n => n.id === node.id);
-            if (idx >= 0) nodes[idx] = node;
-            else nodes.unshift(node);
+            const idx = nodes.findIndex(n => n.id === nodeToPersist.id);
+            if (idx >= 0) nodes[idx] = nodeToPersist;
+            else nodes.unshift(nodeToPersist);
             renderAll();
 
-            if (!db || !currentUser) return;
             try {
-                // Keep document under Firestore 1MB limit if localDataUrl is huge
-                const nodeToPersist = { ...node };
-                if (nodeToPersist.localDataUrl && nodeToPersist.localDataUrl.length > 650000) {
-                    sessionPdfBuffers.set(node.id, nodeToPersist.localDataUrl);
-                    nodeToPersist.localDataUrl = null;
-                    nodeToPersist.isLargeLocal = true;
-                }
                 const blob = await protectPayload(nodeToPersist);
-                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', node.id);
-                await setDoc(ref, { blob, ts: Date.now() });
+                if (!blob) return;
+
+                // Always save encrypted copy to IndexedDB mirror
+                await idbPut('vault_nodes', { id: nodeToPersist.id, blob, ts: Date.now() });
+
+                // Sync encrypted copy to Google Sheets if Web App URL is configured
+                pushToGoogleSheet('upsert', 'vault_nodes', { id: nodeToPersist.id, blob, ts: Date.now() });
+
+                // Save to Firestore if connected
+                if (db && currentUser) {
+                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', nodeToPersist.id);
+                    await setDoc(ref, { blob, ts: Date.now() });
+                }
             } catch (err) {
                 console.error("Save node error:", err);
                 showToast("Gagal menyinkronkan ke basis data.", "error");
@@ -1014,17 +1517,25 @@
                 }
             }
 
+            const deletedNodes = nodes.filter(n => toDelete.has(n.id));
             nodes = nodes.filter(n => !toDelete.has(n.id));
             if (currentFolderId && toDelete.has(currentFolderId)) {
                 currentFolderId = null;
             }
             renderAll();
 
-            if (!db || !currentUser) return;
             try {
-                for (const id of toDelete) {
-                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', id);
-                    await deleteDoc(ref);
+                for (const item of deletedNodes) {
+                    sessionPdfBuffers.delete(item.id);
+                    if (item.chunkCount) {
+                        await deletePdfChunks(item.id, item.chunkCount);
+                    }
+                    await idbDelete('vault_nodes', item.id);
+                    pushToGoogleSheet('delete', 'vault_nodes', { id: item.id });
+                    if (db && currentUser) {
+                        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_nodes', item.id);
+                        await deleteDoc(ref);
+                    }
                 }
             } catch (err) {
                 console.error("Delete error:", err);
@@ -1039,11 +1550,15 @@
             renderHistory();
             updateBadges();
 
-            if (!db || !currentUser) return;
             try {
                 const blob = await protectPayload(entry);
-                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', entry.id);
-                await setDoc(ref, { blob, ts: Date.now() });
+                if (!blob) return;
+                await idbPut('vault_history', { id: entry.id, blob, ts: Date.now() });
+                pushToGoogleSheet('upsert', 'vault_history', { id: entry.id, blob, ts: Date.now() });
+                if (db && currentUser) {
+                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', entry.id);
+                    await setDoc(ref, { blob, ts: Date.now() });
+                }
             } catch (err) {
                 console.error("Save history error:", err);
             }
@@ -1055,11 +1570,14 @@
             renderHistory();
             updateBadges();
 
-            if (!db || !currentUser) return;
             try {
                 for (const id of ids) {
-                    const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', id);
-                    await deleteDoc(ref);
+                    await idbDelete('vault_history', id);
+                    pushToGoogleSheet('delete', 'vault_history', { id });
+                    if (db && currentUser) {
+                        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault_history', id);
+                        await deleteDoc(ref);
+                    }
                 }
             } catch (err) {
                 console.error("Clear history error:", err);
@@ -1071,6 +1589,7 @@
             if (!url) return null;
             const patterns = [
                 /\/file\/d\/([a-zA-Z0-9_-]+)/,
+                /\/d\/([a-zA-Z0-9_-]+)/,
                 /\/folders\/([a-zA-Z0-9_-]+)/,
                 /[?&]id=([a-zA-Z0-9_-]+)/
             ];
@@ -1082,8 +1601,9 @@
         }
 
         function getDrivePreviewUrl(url) {
+            if (!url) return '';
             const id = extractDriveId(url);
-            if (id && url.includes('drive.google.com')) {
+            if (id && (url.includes('drive.google.com') || url.includes('docs.google.com'))) {
                 return `https://drive.google.com/file/d/${id}/preview`;
             }
             return url;
@@ -1123,8 +1643,10 @@
             unlockBtn.disabled = true;
 
             cryptoKey = await deriveVaultKey(val);
+            await loadDbSettings();
             await initDatabase();
-            subscribeToDatabase();
+            await subscribeToDatabase();
+            syncFromGoogleSheet(false);
 
             document.getElementById('lock-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
@@ -1340,7 +1862,7 @@
 
         function renderPdfCard(pdf) {
             const starIcon = pdf.bookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-300';
-            const isLocal = Boolean(pdf.localDataUrl || sessionPdfBuffers.has(pdf.id));
+            const isLocal = Boolean(pdf.localDataUrl || pdf.hasLocalPdf || pdf.chunkCount > 0 || sessionPdfBuffers.has(pdf.id));
             const sourceBadge = isLocal
                 ? `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20"><i class="fa-solid fa-book-open"></i> Buku 3D</span>`
                 : `<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/20"><i class="fa-brands fa-google-drive"></i> PDF Drive</span>`;
@@ -1562,11 +2084,7 @@
                         createdAt: Date.now()
                     };
                     await saveNodeToDb(newPdf);
-                    if (dataUrl.length > 650000) {
-                        showToast(`PDF "${name}" siap dibaca dalam Mode Buku 3D (ukuran besar disimpan di sesi ini).`, "info");
-                    } else {
-                        showToast(`PDF "${name}" berhasil diimpor & disimpan!`, "success");
-                    }
+                    showToast(`PDF "${name}" berhasil diimpor & disimpan permanen!`, "success");
                     closeModal('modal-pdf');
                 };
                 reader.readAsDataURL(file);
@@ -1578,11 +2096,11 @@
             if (!node) return;
             const updated = { ...node, bookmarked: !node.bookmarked };
             await saveNodeToDb(updated);
-            showToast(updated.bookmarked ? "Ditambahkan ke Ditandai." : "Dihapus dari Ditandai.", "info");
             if (activeReaderNode && activeReaderNode.id === nodeId) {
                 activeReaderNode = updated;
                 updateReaderStarUI();
             }
+            showToast(updated.bookmarked ? "Ditambahkan ke Ditandai." : "Dihapus dari Ditandai.", "info");
         };
 
         window.confirmDeleteNode = (nodeId) => {
@@ -1768,9 +2286,10 @@
                 extLink.classList.remove('inline-flex');
             }
 
-            // Record Reading History
-            const existingHistory = historyList.find(h => h.pdfId === node.id);
-            const resumePage = existingHistory?.lastPage || 1;
+            // Resume from last saved reading page & record history
+            const prevHist = historyList.find(h => h.pdfId === node.id);
+            const resumePage = prevHist && prevHist.lastPage ? prevHist.lastPage : 1;
+
             await saveHistoryEntry({
                 id: 'hist_' + node.id,
                 pdfId: node.id,
@@ -1781,14 +2300,29 @@
                 openedAt: Date.now()
             });
 
-            // Determine render mode: Local Data URL -> 3D Book PDF.js; Drive Link -> Book Frame Iframe
-            const localData = node.localDataUrl || sessionPdfBuffers.get(node.id);
+            // Determine render mode: Local Data URL / Chunked PDF -> 3D Book PDF.js; Drive Link -> Book Frame Iframe
+            let localData = node.localDataUrl || sessionPdfBuffers.get(node.id);
+            if (!localData && node.chunkCount > 0) {
+                document.getElementById('book-iframe-wrapper').classList.add('hidden');
+                document.getElementById('book-canvas-wrapper').classList.add('hidden');
+                document.getElementById('reader-loading').classList.remove('hidden');
+                document.getElementById('reader-loading').classList.add('flex');
+
+                localData = await loadPdfChunks(node.id, node.chunkCount);
+                if (localData) {
+                    sessionPdfBuffers.set(node.id, localData);
+                } else {
+                    document.getElementById('reader-loading').classList.add('hidden');
+                    document.getElementById('reader-loading').classList.remove('flex');
+                }
+            }
+
             if (localData) {
                 await loadPdfJsBook(localData, resumePage);
             } else if (node.driveUrl) {
                 loadDriveBookFrame(node.driveUrl);
             } else {
-                showToast("Sumber PDF tidak tersedia. Silakan unggah file lokal.", "error");
+                showToast("Sumber PDF tidak ditemukan. Silakan unggah ulang file PDF.", "error");
             }
         };
 
